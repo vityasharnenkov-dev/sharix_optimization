@@ -1,8 +1,8 @@
 {
-    "version":  "1.4.0",
-    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.4.0/Sharix%20Optimization.exe",
-    "sha256":  "25E80831BE65F97BA26BFA1A1C0E3FDAB03898C7E0D4790B35C59B90029DA9E4",
-    "size":  863232,
-    "notes":  "Інсталятор, нові вікна в стилі програми, кнопка «Вибрати все»",
-    "signature":  "drWBf6NWVtVhImioa/9LIidUCehFwTOvsAcOd3q2pvIzNWt/7BOj9FWXdTXMUVgSQWAUoJLW/vGYbC+qm2SRZvJhYvyaoK+s77BdAJRy8PRZn5IYV8WIx0nxSj0zzInMWWV2KF/lmK+gUozvEddWpMAFX2idxrXR2wbGCa7FtnZsHLwoDp87USc8Pf8wETxL5h/Ktj6zOjIYXTvWL0A8WbrrwdqFNK8FyOXNmLYJrc7eMvwPGeD2Xlwemeh+Hnzn8dtrjsXttRz9zjxBr2nlbGu3xkvKDUqJzaxZQlV9imK75Zpn9FjyKAnt4kST1mCDL9ke7oKnxpBNsnzRJq10dvMkGC8oIEQAcpjC1/5Lb5BtZfkd3KBAQC+h/YEF+N58KWKY4FW8Cc5oB/HiPEuO5HqVbGHZHv0xx3eUsxWl53M/tdpNuah7In1tDGM1Mje0gQzt/CPTfFgfXPfL6y19N20GXp3zggymUs3qB2G9frnMIqwloxNkV5Zh/Kg7GvgI"
+    "version":  "1.5.0",
+    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.5.0/Sharix%20Optimization.exe",
+    "sha256":  "942E90D5166CAD9434D1906274C20C33E16E5808743AE80463D897F1DD5D9B0C",
+    "size":  875520,
+    "notes":  "Новий ігровий тест у стилі CS2: вулиці, смоки, перестрілки і схоже навантаження",
+    "signature":  "czIfMf53MleNcuQ0BMcSDd4kDZ9mHWeWpylP90OUbAyXzQH5wyxEeRnzWX/S/dIJUhhiBxPp//7W0oTe4pJjCj/p0sgQIJawj6rEfZw6j0T+dnMNyI42fU2YUS5hEr/PrbTJjbYvAZXlSZmQseVgfuRYMvKv9QAL2qH1VgvsltxEkYkxuIV4ARybIB5jHv+Gfd5GMFujIV8MYkutb9qJ/uKrk37rSsw6r9L3iGGgg1TL6qLAiTJ97TKsQ16NT38dS0y6CqlfdWkqN4F06gkX8GVAZ+htDstDhc7nIAYzaxEBeLkSSq1iDepIo4IT+LlNAEiaymBS+sXUyuyg/APVKBncQKDU+Ia7xo1+fgyBI0DwkoavNenBb/diKXyR/5/UN5Gg3+kJByUmBXfZ238aPDRGNnJpYm0+OnF/4ed5C04Doph96Vj5P9ZjjOLVcPYTMreOYg7SOuk22dg9cSS1+HYxR5KyKPR4w9R7hOBEKYAfUIUK7Lv958sK3WVHBuYf"
 }

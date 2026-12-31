@@ -36,7 +36,7 @@ namespace Sharix
 
     public static class Frames
     {
-        public const string Synthetic = "Ігровий тест";
+        public const string Synthetic = "Ігровий тест 2";
         // ms per frame -> the usual numbers; P1 is the frame rate at the 99th percentile of frame time
         public static BenchRec Result(string kind, List<double> ms, double sec, int threads, int handles, string note)
         {
@@ -102,17 +102,21 @@ namespace Sharix
         [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate void DDepth(IntPtr t, IntPtr s, uint r);
         static T V<T>(IntPtr o, int i) where T : class { return (T)(object)Marshal.GetDelegateForFunctionPointer(Marshal.ReadIntPtr(Marshal.ReadIntPtr(o), i * IntPtr.Size), typeof(T)); }
         const string Hlsl = @"
-cbuffer D : register(b0) { float4 p; float4 c; } cbuffer F : register(b1) { row_major float4x4 vp; float4 k; float4 rt; float4 up; }
+cbuffer D : register(b0) { float4 p; float4 c; float4 z; } cbuffer F : register(b1) { row_major float4x4 vp; float4 k; float4 rt; float4 up; float4 fl; }
 static const float2 Q[6] = { float2(-1,-1), float2(-1,1), float2(1,1), float2(-1,-1), float2(1,1), float2(1,-1) };
-struct V { float4 h : SV_Position; float3 w : TEXCOORD0; float3 n : TEXCOORD1; };
+struct V { float4 h : SV_Position; float3 w : TEXCOORD0; float3 n : TEXCOORD1; float3 o : TEXCOORD2; };
 V box(uint i : SV_VertexID) { uint f = i / 6; float2 a = Q[i % 6]; float s = (f & 1) ? 1 : -1; float3 n, o; if (f < 2) { n = float3(s,0,0); o = float3(s,a); } else if (f < 4) { n = float3(0,s,0); o = float3(a.x,s,a.y); } else { n = float3(0,0,s); o = float3(a,s); }
-  float q = p.w, cs = cos(q), sn = sin(q); o.y *= 1.6; o *= c.w; o.xz = float2(o.x*cs - o.z*sn, o.x*sn + o.z*cs); n.xz = float2(n.x*cs - n.z*sn, n.x*sn + n.z*cs); V v; v.w = p.xyz + o; v.n = n; v.h = mul(float4(v.w,1), vp); return v; }
-float4 lit(V v) : SV_Target { float3 n = normalize(v.n), s = 0.06; [loop] for (uint i = 0; i < 18; i++) { float a = i * 0.349 + k.x * 0.4; float3 l = float3(cos(a) * 26, 7 + 3 * sin(a * 3), sin(a) * 26) - v.w; float d = dot(l,l); s += saturate(dot(n, l / sqrt(d))) * (i & 1 ? float3(1,.12,.15) : float3(.8,.8,.85)) * 90 / (d + 20); } float g = exp(-length(v.w - k.yzw) * 0.018); return float4(c.rgb * s * g + float3(.05,.004,.006) * (1 - g), 1); }
-struct S { float4 h : SV_Position; float2 u : TEXCOORD0; };
-S puff(uint i : SV_VertexID) { float2 a = Q[i]; S v; v.u = a; v.h = mul(float4(p.xyz + (rt.xyz * a.x + up.xyz * a.y) * c.w, 1), vp); return v; }
+  float cs = cos(p.w), sn = sin(p.w); V v; v.o = o; o *= z.xyz; o.xz = float2(o.x*cs + o.z*sn, -o.x*sn + o.z*cs); n.xz = float2(n.x*cs + n.z*sn, -n.x*sn + n.z*cs); v.w = p.xyz + o; v.n = n; v.h = mul(float4(v.w,1), vp); return v; }
 float N(float2 x) { float2 i = floor(x), f = frac(x); f = f*f*(3-2*f); float4 h = frac(sin(float4(dot(i,float2(127.1,311.7)), dot(i+float2(1,0),float2(127.1,311.7)), dot(i+float2(0,1),float2(127.1,311.7)), dot(i+1,float2(127.1,311.7)))) * 43758.5); return lerp(lerp(h.x,h.y,f.x), lerp(h.z,h.w,f.x), f.y); }
-float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float2 q = v.u * 2 + p.w; float s = 0, a = .5; [loop] for (uint i = 0; i < 4; i++) { s += a * N(q + k.x * .3); q *= 2.1; a *= .5; } return float4(c.rgb * (.5 + s), saturate(s * (1 - r) * .5)); }";
-
+float M(float2 q) { float s = 0, a = .5; [loop] for (uint i = 0; i < 4; i++) { s += a * N(q); q = q * 2.03 + 7.1; a *= .5; } return s; }
+float4 lit(V v) : SV_Target { float3 n = normalize(v.n); float2 q = abs(n.x) > .5 ? v.w.zy : abs(n.y) > .5 ? v.w.xz : v.w.xy; float m = M(q * 1.3), g = M(q * 9); float3 b = c.rgb; int t = (int)c.w;
+  if (t == 1) b *= .78 + .3 * m + .1 * g; else if (t == 2) { float2 r = q * float2(1.6, 3.6); r.x += .5 * (int(floor(r.y)) & 1); float2 e = frac(r); float l = step(.05, e.x) * step(.09, e.y); b *= (.62 + .3 * N(floor(r) * 3.7) + .25 * g) * lerp(.62, 1, l); } else if (t == 3) { float2 e = abs(abs(n.x) > .5 ? v.o.zy : abs(n.y) > .5 ? v.o.xz : v.o.xy); float rim = step(.8, max(e.x, e.y)); b *= (.7 + .35 * M(q * float2(2, 16))) * lerp(.86, 1.15, rim) * (rim > 0 ? 1 : step(.06, frac(q.y * 3)) * .3 + .7); } else if (t == 4) { b *= .74 + .3 * m + .16 * g; b *= 1 - .2 * step(.975, frac(q.x * .5)) - .2 * step(.975, frac(q.y * .5)); }
+  if (t == 5) return float4(b, 1); float3 sun = normalize(float3(.5,.78,.36)); float day = saturate(dot(n, sun)); float3 L = float3(.36,.42,.52) * (.62 + .38 * n.y) + float3(1.15,1.0,.8) * day; L *= abs(n.y) > .5 ? 1 : saturate(.5 + v.w.y * .28);
+  [loop] for (uint i = 0; i < 4; i++) { float a = i * 1.571; float3 d = float3(cos(a) * 38, 6, sin(a) * 38) - v.w; float e = dot(d,d); L += saturate(dot(n, d / sqrt(e))) * float3(1,.85,.6) * 7 / (e + 30); } { float3 d = fl.xyz - v.w; float e = dot(d,d); L += fl.w * (saturate(dot(n, d / sqrt(e + .01))) + .2) * float3(1,.72,.35) * 14 / (e + 2); }
+  float dist = length(v.w - k.yzw); return float4(lerp(float3(.72,.74,.72), b * L, exp(-dist * .0085)), 1); }
+struct S { float4 h : SV_Position; float2 u : TEXCOORD0; };
+S puff(uint i : SV_VertexID) { float2 a = Q[i]; S v; v.u = a; v.h = mul(float4(p.xyz + (rt.xyz * a.x + up.xyz * a.y) * z.x, 1), vp); return v; }
+float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float s = M(v.u * 1.7 + p.w + k.x * (c.w > 1.5 ? 1.6 : .12)); float a = saturate(s * 1.7 * (1 - r)); return c.w > 1.5 ? float4(c.rgb * (.6 + 1.6 * s), a * z.y) : float4(c.rgb * (.68 + .5 * s) * (.8 + .2 * v.u.y), a * z.y); }";
         readonly List<IntPtr> own = new List<IntPtr>(); IntPtr dev, ctx, swap, rtv, dsv, boxVs, litPs, puffVs, smokePs, cbDraw, cbFrame, blend, raster, seeOnly; public readonly List<double> Ms = new List<double>(400000); public volatile bool Stop; public double At;
         DPresent present; DSetB vsB, psB; DSetS vsS, psS; DDraw draw; DTarget target; DPort port; DUpdate update; DClear clear; DClearD clearD; DBlend setBlend; DDepth setDepth; const int W = 1920, H = 1080, Agents = 6000, Jobs = 6;
         void Ok(int hr, string s) { if (hr < 0) throw new Exception("сцена: " + s + " (0x" + hr.ToString("X8") + ")"); } IntPtr Own(IntPtr p) { own.Add(p); return p; }
@@ -129,7 +133,7 @@ float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float2 q = 
             finally { Marshal.FreeHGlobal(d); }
             IntPtr back, depth; var iid = new Guid("6f15aaf2-d208-4e89-9ab4-489535d34f9c"); Ok(V<DBuffer>(swap, 9)(swap, 0, &iid, out back), "екран"); Own(back); Ok(V<DView>(dev, 9)(dev, back, IntPtr.Zero, out rtv), "екран"); Own(rtv);
             var t = stackalloc int[11]; t[0] = W; t[1] = H; t[2] = 1; t[3] = 1; t[4] = 45; t[5] = 1; t[6] = 0; t[7] = 0; t[8] = 0x40; t[9] = 0; t[10] = 0; Ok(V<DMake>(dev, 5)(dev, t, IntPtr.Zero, out depth), "глибина"); Own(depth); Ok(V<DView>(dev, 10)(dev, depth, IntPtr.Zero, out dsv), "глибина"); Own(dsv);
-            boxVs = Shader("box", "vs_5_0", 12); puffVs = Shader("puff", "vs_5_0", 12); litPs = Shader("lit", "ps_5_0", 15); smokePs = Shader("smoke", "ps_5_0", 15); cbDraw = Const(32); cbFrame = Const(112);
+            boxVs = Shader("box", "vs_5_0", 12); puffVs = Shader("puff", "vs_5_0", 12); litPs = Shader("lit", "ps_5_0", 15); smokePs = Shader("smoke", "ps_5_0", 15); cbDraw = Const(48); cbFrame = Const(128);
             var b = stackalloc int[66]; for (int i = 0; i < 66; i++) b[i] = 0; for (int i = 0; i < 8; i++) { int o = 2 + i * 8; b[o] = i == 0 ? 1 : 0; b[o + 1] = 5; b[o + 2] = 6; b[o + 3] = 1; b[o + 4] = 2; b[o + 5] = 1; b[o + 6] = 1; b[o + 7] = 15; } Ok(V<DState>(dev, 20)(dev, b, out blend), "змішування"); Own(blend);
             var r = stackalloc int[10]; for (int i = 0; i < 10; i++) r[i] = 0; r[0] = 3; r[1] = 1; r[6] = 1; Ok(V<DState>(dev, 22)(dev, r, out raster), "растр"); Own(raster);
             var z = stackalloc int[13]; for (int i = 0; i < 13; i++) z[i] = 0; z[0] = 1; z[2] = 2; z[5] = z[6] = z[7] = 1; z[8] = 8; z[9] = z[10] = z[11] = 1; z[12] = 8; Ok(V<DState>(dev, 21)(dev, z, out seeOnly), "глибина диму"); Own(seeOnly); setDepth = V<DDepth>(ctx, 36);
@@ -149,33 +153,76 @@ float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float2 q = 
                 Interlocked.Add(ref sink, x); if (Interlocked.Decrement(ref left) == 0) done.Set();
             }
         }
-        static void Camera(float t, float* m, float* k)
+        // ---- the map: streets between blocks of houses, built once from the same seed
+        const float Step = 26; struct Box1 { public float X, Y, Z, A, R, G, B, K, Sx, Sy, Sz; } readonly List<Box1> map = new List<Box1>(); struct Ev1 { public float From, To, X, Z; public int Kind; } readonly List<Ev1> plan = new List<Ev1>();
+        static readonly int[] route = { -2,-2, -1,-2, 0,-2, 0,-1, 1,-1, 1,0, 0,0, 0,1, -1,1, -1,0, -2,0, -2,1, -1,1, 0,1, 1,1, 1,0, 1,-1, 1,-2, 0,-2, 0,-1, -1,-1, -1,0, -2,0, -2,-1 };
+        void Add(float x, float y, float z, float a, float r, float g, float b, int k, float sx, float sy, float sz) { map.Add(new Box1 { X = x, Y = y, Z = z, A = a, R = r, G = g, B = b, K = k, Sx = sx, Sy = sy, Sz = sz }); }
+        static void Path1(float s, out float x, out float z) { int n = route.Length / 2; s /= Step; int i = (int)Math.Floor(s); float f = s - i; i = ((i % n) + n) % n; int j = (i + 1) % n; x = (route[i * 2] + (route[j * 2] - route[i * 2]) * f + 0.5f) * Step; z = (route[i * 2 + 1] + (route[j * 2 + 1] - route[i * 2 + 1]) * f + 0.5f) * Step; }
+        void Build()
         {
-            float a = t * 0.12f, ex = (float)Math.Cos(a) * 34, ez = (float)Math.Sin(a) * 34, ey = 11 + 5 * (float)Math.Sin(t * 0.21f), fx = -ex, fy = 1.5f - ey, fz = -ez, l = 1f / (float)Math.Sqrt(fx * fx + fy * fy + fz * fz); fx *= l; fy *= l; fz *= l; float rx = fz, rz = -fx; l = 1f / (float)Math.Sqrt(rx * rx + rz * rz); rx *= l; rz *= l; float ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx, sy = 1.35f, sx = sy * H / W, n = 0.1f, f = 200, q = f / (f - n), tx = -(rx * ex + rz * ez), ty = -(ux * ex + uy * ey + uz * ez), tz = -(fx * ex + fy * ey + fz * ez);
-            m[0] = rx * sx; m[1] = ux * sy; m[2] = fx * q; m[3] = fx; m[4] = 0; m[5] = uy * sy; m[6] = fy * q; m[7] = fy; m[8] = rz * sx; m[9] = uz * sy; m[10] = fz * q; m[11] = fz; m[12] = tx * sx; m[13] = ty * sy; m[14] = tz * q - n * q; m[15] = tz; k[0] = t; k[1] = ex; k[2] = ey; k[3] = ez; k[4] = rx; k[5] = 0; k[6] = rz; k[7] = 0; k[8] = ux; k[9] = uy; k[10] = uz; k[11] = 0;
+            var r = new Random(20); Func<double, double, float> f = (a, b) => (float)(a + r.NextDouble() * (b - a)); Add(0, -0.5f, 0, 0, 0.78f, 0.66f, 0.47f, 4, 120, 0.5f, 120);
+            for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++)
+                {
+                    float x = i * Step, z = j * Step, h = f(2.4, 4.6), w = 8.7f; bool brick = r.Next(3) == 0; float t = f(0.88, 1.06); Add(x, h, z, 0, (brick ? 0.66f : 0.86f) * t, (brick ? 0.45f : 0.73f) * t, (brick ? 0.34f : 0.53f) * t, brick ? 2 : 1, w, h, w); Add(x, h * 2 + 0.18f, z, 0, 0.7f, 0.6f, 0.45f, 1, w + 0.3f, 0.2f, w + 0.3f); Add(x, 0.25f, z, 0, 0.55f, 0.47f, 0.36f, 1, w + 0.12f, 0.3f, w + 0.12f);
+                    for (int side = 0; side < 4; side++) for (int n = 0; n < 5; n++)
+                        {
+                            float a = side * 1.5708f, ca = (float)Math.Cos(a), sa = (float)Math.Sin(a), o = (n - 2) * 3.3f, wx = x + ca * w - sa * o, wz = z + sa * w + ca * o; bool door = n == 2; float y = door ? 1.2f : 2.6f, hh = door ? 1.2f : 0.75f, yaw = -a; Add(wx, y, wz, yaw, 0.93f, 0.86f, 0.72f, 1, 0.1f, hh + 0.14f, 0.78f); Add(wx, y, wz, yaw, door ? 0.3f : 0.12f, door ? 0.42f : 0.2f, door ? 0.42f : 0.25f, door ? 3 : 1, 0.14f, hh, 0.62f); if (!door) { Add(wx, y - hh - 0.2f, wz, yaw, 0.8f, 0.7f, 0.55f, 1, 0.26f, 0.07f, 0.9f); Add(wx, y, wz, yaw, 0.85f, 0.78f, 0.62f, 1, 0.17f, hh, 0.04f); } else Add(wx, 2.75f, wz, yaw, 0.62f, 0.22f, 0.16f, 1, 0.7f, 0.05f, 1.1f);
+                        }
+                    // crates and barrels stand by the walls, the middle of the street stays free
+                    for (int n = 0; n < 9; n++) { int side = r.Next(4); float a = side * 1.5708f, ca = (float)Math.Cos(a), sa = (float)Math.Sin(a), o = f(-7.5, 7.5), e = w + f(0.8, 1.3), bx = x + ca * e - sa * o, bz = z + sa * e + ca * o, c = f(0.45, 0.72); bool green = r.Next(4) == 0; Add(bx, c, bz, f(-0.3, 0.3), green ? 0.36f : 0.62f, green ? 0.42f : 0.45f, green ? 0.27f : 0.25f, 3, c, c, c); if (r.Next(2) == 0) { float c2 = c * 0.8f; Add(bx + 0.05f, c * 2 + c2, bz, f(-0.6, 0.6), 0.66f, 0.48f, 0.27f, 3, c2, c2, c2); } }
+                }
+            for (int i = 0; i < 4; i++) { bool ew = i < 2; float o = (i % 2 == 0 ? -1 : 1) * 2.62f * Step; Add(ew ? o : 0, 3.6f, ew ? 0 : o, 0, 0.8f, 0.68f, 0.5f, 2, ew ? 0.6f : 70, 3.6f, ew ? 70 : 0.6f); }
+            // smokes, fires, grenades and shootings always at the same moments, ahead of the player
+            Action<float, float, int, float> ev = (from, len, kind, ahead) => { float x, z; Path1(from * Speed + ahead, out x, out z); plan.Add(new Ev1 { From = from, To = from + len, Kind = kind, X = x + f(-1.2, 1.2), Z = z + f(-1.2, 1.2) }); };
+            for (float t = 5; t < 118; t += f(6.5, 9.5)) ev(t, 13, 0, f(16, 26)); for (float t = 11; t < 118; t += f(11, 16)) ev(t, 6.5f, 1, f(12, 20)); for (float t = 4; t < 118; t += f(3.2, 6.2)) ev(t, 0.3f, 2, f(9, 17)); for (float t = 3; t < 117; t += f(5, 8)) ev(t, f(1.6, 4), 3, f(14, 22));
         }
+        const float Speed = 5.2f; float camX, camZ, camA, lightX, lightZ, lightP;
+        void Camera(float t, float* m, float* k)
+        {
+            float s = t * Speed, x, z, x1, z1, x0, z0; Path1(s, out x, out z); Path1(s + 5, out x1, out z1); Path1(s - 1.5f, out x0, out z0); float dx = x1 - x0, dz = z1 - z0; if (Math.Abs(dx) + Math.Abs(dz) < 0.01f) dx = 1; float a = (float)Math.Atan2(dx, dz) + 0.16f * (float)Math.Sin(t * 0.9f) + 0.05f * (float)Math.Sin(t * 3.7f), y = 1.72f + 0.035f * (float)Math.Sin(t * 9); camX = x; camZ = z; camA = a; float fx = (float)Math.Sin(a), fz = (float)Math.Cos(a), rx = fz, rz = -fx, sy = 1.33f, sx = sy * H / W, n = 0.08f, f = 260, q = f / (f - n);
+            m[0] = rx * sx; m[1] = 0; m[2] = fx * q; m[3] = fx; m[4] = 0; m[5] = sy; m[6] = 0; m[7] = 0; m[8] = rz * sx; m[9] = 0; m[10] = fz * q; m[11] = fz; m[12] = -(rx * x + rz * z) * sx; m[13] = -y * sy; m[14] = -(fx * x + fz * z) * q - n * q; m[15] = -(fx * x + fz * z); k[0] = t; k[1] = x; k[2] = y; k[3] = z; k[4] = rx; k[5] = 0; k[6] = rz; k[7] = 0; k[8] = 0; k[9] = 1; k[10] = 0; k[11] = 0; k[12] = lightX; k[13] = 1.6f; k[14] = lightZ; k[15] = lightP;
+        }
+        void Put(float* o, float x, float y, float z, float a, float r, float g, float b, float k, float sx, float sy, float sz) { o[0] = x; o[1] = y; o[2] = z; o[3] = a; o[4] = r; o[5] = g; o[6] = b; o[7] = k; o[8] = sx; o[9] = sy; o[10] = sz; o[11] = 0; update(ctx, cbDraw, 0, IntPtr.Zero, o, 0, 0); }
+        // a soldier of seven boxes
+        void Man(float* o, float x, float z, float a, float step, bool blue, bool fire)
+        {
+            float ca = (float)Math.Cos(a), sa = (float)Math.Sin(a), l = 0.22f * (float)Math.Sin(step), r = blue ? 0.2f : 0.55f, g = blue ? 0.27f : 0.44f, b = blue ? 0.38f : 0.28f;
+            Part(o, x, z, ca, sa, a, -0.13f, 0.42f, l, r * 0.7f, g * 0.7f, b * 0.7f, 0.1f, 0.42f, 0.12f); Part(o, x, z, ca, sa, a, 0.13f, 0.42f, -l, r * 0.7f, g * 0.7f, b * 0.7f, 0.1f, 0.42f, 0.12f); Part(o, x, z, ca, sa, a, 0, 1.15f, 0, r, g, b, 0.25f, 0.32f, 0.15f); Part(o, x, z, ca, sa, a, 0, 1.62f, 0.02f, blue ? 0.18f : 0.8f, blue ? 0.2f : 0.6f, blue ? 0.24f : 0.45f, 0.12f, 0.14f, 0.13f);
+            Part(o, x, z, ca, sa, a, -0.27f, 1.2f, 0.18f, r, g, b, 0.07f, 0.08f, 0.28f); Part(o, x, z, ca, sa, a, 0.27f, 1.2f, 0.18f, r, g, b, 0.07f, 0.08f, 0.28f); Part(o, x, z, ca, sa, a, 0.1f, 1.24f, 0.5f, 0.1f, 0.1f, 0.1f, 0.03f, 0.05f, 0.42f); if (fire) { Put(o, x + sa * 0.98f + ca * 0.1f, 1.24f, z + ca * 0.98f - sa * 0.1f, a, 1, 0.8f, 0.35f, 5, 0.09f, 0.09f, 0.14f); draw(ctx, 36, 0); }
+        }
+        void Part(float* o, float x, float z, float ca, float sa, float a, float side, float y, float fwd, float r, float g, float b, float sx, float sy, float sz) { Put(o, x + sa * fwd + ca * side, y, z + ca * fwd - sa * side, a, r, g, b, 1, sx, sy, sz); draw(ctx, 36, 0); }
+
+        public static double Weight = 1.65, Peak = 4.05;                 // tuned on a Ryzen 7 5800X with an RTX 3060 Ti against a CS2 benchmark map
         public void Play(int seconds, Action<double> tick)
         {
-            var rnd = new Random(11); for (int i = 0; i < world.Length; i++) world[i] = rnd.Next(world.Length); var th = Enumerable.Range(0, Jobs).Select(j => { go[j] = new AutoResetEvent(false); return new Thread(() => Job(j)) { IsBackground = true }; }).ToList(); th.ForEach(x => x.Start()); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
-            const double warm = 3; double freq = Stopwatch.Frequency; long t0 = Stopwatch.GetTimestamp(), last = t0; var cb = stackalloc float[28]; var one = stackalloc float[8]; var vp = stackalloc float[6]; vp[0] = vp[1] = vp[4] = 0; vp[2] = W; vp[3] = H; vp[5] = 1; var bg = stackalloc float[4]; bg[0] = 0.05f; bg[1] = 0.004f; bg[2] = 0.006f; bg[3] = 1; var bufs = stackalloc IntPtr[2]; bufs[0] = cbDraw; bufs[1] = cbFrame; var rts = stackalloc IntPtr[1]; rts[0] = rtv; double shown = 0;
+            Build(); var boxes = map.ToArray(); var evs = plan.ToArray(); var rnd = new Random(11); for (int i = 0; i < world.Length; i++) world[i] = rnd.Next(world.Length); var th = Enumerable.Range(0, Jobs).Select(j => { go[j] = new AutoResetEvent(false); return new Thread(() => Job(j)) { IsBackground = true }; }).ToList(); th.ForEach(x => x.Start()); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
+            const double warm = 3; double freq = Stopwatch.Frequency; long t0 = Stopwatch.GetTimestamp(), last = t0, beat = 0; var cb = stackalloc float[32]; var one = stackalloc float[12]; var vp = stackalloc float[6]; vp[0] = vp[1] = vp[4] = 0; vp[2] = W; vp[3] = H; vp[5] = 1; var bg = stackalloc float[4]; bg[0] = 0.62f; bg[1] = 0.74f; bg[2] = 0.86f; bg[3] = 1; var bufs = stackalloc IntPtr[2]; bufs[0] = cbDraw; bufs[1] = cbFrame; var rts = stackalloc IntPtr[1]; rts[0] = rtv; double shown = 0;
             try
             {
                 while (!Stop)
                 {
                     double el = (Stopwatch.GetTimestamp() - t0) / freq; if (el >= warm + seconds) break; double u = Math.Max(0, el - warm) / seconds; float t = (float)(u * 120); At = u; if (el - shown > 0.5) { shown = el; tick(u); }
-                    // the story: walk, crowd, smoke, fight, everything together; a blast every four seconds
-                    double part = u * 5; int act = Math.Min(4, (int)part); int boxes = new5(act, 1500, 3000, 2000, 2600, 3400), puffs = new5(act, 12, 24, 110, 50, 80); bool blast = t % 4 < 0.22; hops = new5(act, 46, 78, 60, 88, 100) * (blast ? 3 : 1); if (blast) { boxes += 900; puffs += 12; } now = t; left = Jobs; done.Reset(); for (int j = 0; j < Jobs; j++) go[j].Set();
-                    Camera(t, cb, cb + 16); update(ctx, cbFrame, 0, IntPtr.Zero, cb, 0, 0); port(ctx, 1, vp); target(ctx, 1, rts, dsv); clear(ctx, rtv, bg); clearD(ctx, dsv, 1, 1, 0); vsB(ctx, 0, 2, bufs); psB(ctx, 0, 2, bufs); setBlend(ctx, IntPtr.Zero, null, 0xFFFFFFFF); setDepth(ctx, IntPtr.Zero, 0); vsS(ctx, boxVs, IntPtr.Zero, 0); psS(ctx, litPs, IntPtr.Zero, 0);
-                    one[0] = 0; one[1] = -61; one[2] = 0; one[3] = 0; one[4] = one[5] = one[6] = 0.3f; one[7] = 38; update(ctx, cbDraw, 0, IntPtr.Zero, one, 0, 0); draw(ctx, 36, 0); done.Wait();
-                    for (int i = 0; i < boxes; i++) { int g = i * 4 % Agents; bool red = i % 5 == 0; one[0] = ax[g]; one[1] = ay[g] + 0.4f; one[2] = az[g]; one[3] = ar[g]; one[4] = red ? 0.9f : 0.32f; one[5] = red ? 0.05f : 0.31f; one[6] = red ? 0.08f : 0.33f; one[7] = 0.28f + (i % 7) * 0.05f; update(ctx, cbDraw, 0, IntPtr.Zero, one, 0, 0); draw(ctx, 36, 0); }
-                    setBlend(ctx, blend, null, 0xFFFFFFFF); setDepth(ctx, seeOnly, 0); vsS(ctx, puffVs, IntPtr.Zero, 0); psS(ctx, smokePs, IntPtr.Zero, 0); for (int i = 0; i < puffs; i++) { one[0] = (float)Math.Cos(i * 2.4) * (3 + i % 17); one[1] = 1.5f + (i % 5) * 0.7f; one[2] = (float)Math.Sin(i * 2.4) * (3 + i % 17); one[3] = i * 3.7f; bool fire = blast && i >= puffs - 12; one[4] = fire ? 1 : 0.32f; one[5] = fire ? 0.35f : 0.3f; one[6] = fire ? 0.1f : 0.31f; one[7] = 3.2f + i % 4; update(ctx, cbDraw, 0, IntPtr.Zero, one, 0, 0); draw(ctx, 6, 0); }
+                    int smokes = 0, fires = 0; bool blast = false, fight = false; float bx = 0, bz = 0; for (int i = 0; i < evs.Length; i++) { if (t < evs[i].From || t > evs[i].To) continue; if (evs[i].Kind == 0) smokes++; else if (evs[i].Kind == 1) fires++; else if (evs[i].Kind == 2) { blast = true; bx = evs[i].X; bz = evs[i].Z; } else { fight = true; bx = evs[i].X; bz = evs[i].Z; } }
+                    // the world moves 64 times a second like a CS2 server; those frames cost more, a fight and a grenade cost more still
+                    long now64 = (long)(el * 64); bool server = now64 != beat; beat = now64; double load = 46 + smokes * 5 + fires * 7; if (blast) load *= Peak * (server ? 1.12 : 1); else { if (server) load *= 1.55; if (fight) load *= 1.35; } hops = (int)(load * Weight); now = t; left = Jobs; done.Reset(); for (int j = 0; j < Jobs; j++) go[j].Set();
+                    bool shot = fight && (int)(t * 11) % 2 == 0; lightX = bx; lightZ = bz; lightP = blast ? 5 : shot ? 1.4f : 0; Camera(t, cb, cb + 16); update(ctx, cbFrame, 0, IntPtr.Zero, cb, 0, 0); port(ctx, 1, vp); target(ctx, 1, rts, dsv); clear(ctx, rtv, bg); clearD(ctx, dsv, 1, 1, 0); vsB(ctx, 0, 2, bufs); psB(ctx, 0, 2, bufs); setBlend(ctx, IntPtr.Zero, null, 0xFFFFFFFF); setDepth(ctx, IntPtr.Zero, 0); vsS(ctx, boxVs, IntPtr.Zero, 0); psS(ctx, litPs, IntPtr.Zero, 0); float fx = (float)Math.Sin(camA), fz = (float)Math.Cos(camA);
+                    // gun in the hands, then the near things first: the card skips what is hidden
+                    float kick = shot ? 0.03f : 0; for (int i = 0; i < 4; i++) { float fw = i == 0 ? 0.62f : i == 1 ? 0.95f : i == 2 ? 0.5f : 0.42f, dn = i == 2 ? 0.36f : i == 3 ? 0.26f : 0.21f, sd = 0.2f; fw -= kick; Put(one, camX + fx * fw + fz * sd, 1.72f - dn, camZ + fz * fw - fx * sd, camA, i == 3 ? 0.45f : 0.13f, i == 3 ? 0.27f : 0.13f, i == 3 ? 0.14f : 0.14f, 1, i == 1 ? 0.015f : 0.03f, i == 2 ? 0.09f : i == 1 ? 0.015f : 0.04f, i == 0 ? 0.24f : i == 1 ? 0.2f : i == 2 ? 0.03f : 0.14f); draw(ctx, 36, 0); }
+                    done.Wait(); int men = 10 + (fight ? 6 : 0); for (int i = 0; i < men; i++) { float mx, mz; bool near = i >= 10; if (near) { mx = bx + (i - 12.5f) * 0.9f; mz = bz + (i % 3 - 1) * 1.3f; } else { Path1(t * Speed + 9 + i * 7.5f + 3 * (float)Math.Sin(t * 0.4f + i), out mx, out mz); mx += (i % 3 - 1) * 1.6f; mz += (i % 2 - 0.5f) * 2.2f; } float ma = near || i % 3 == 0 ? (float)Math.Atan2(camX - mx, camZ - mz) : camA + 0.4f * (float)Math.Sin(t + i); Man(one, mx, mz, ma, near ? 0 : t * 9 + i, i % 2 == 0, near && shot); }
+                    for (int i = 0; i < boxes.Length; i++) { float x = boxes[i].X - camX, z = boxes[i].Z - camZ, d = x * fx + z * fz; if (i > 0 && d < -13) continue; Put(one, boxes[i].X, boxes[i].Y, boxes[i].Z, boxes[i].A, boxes[i].R, boxes[i].G, boxes[i].B, boxes[i].K, boxes[i].Sx, boxes[i].Sy, boxes[i].Sz); draw(ctx, 36, 0); }
+                    int bits = blast ? 700 : fight ? 260 : 90; for (int i = 0; i < bits; i++) { int g = i * 7 % Agents; float a = i * 2.4f, e = blast || fight ? 0.3f + (i % 29) * 0.16f : 3 + i % 17, cx = blast || fight ? bx : camX + fx * 9, cz = blast || fight ? bz : camZ + fz * 9; Put(one, cx + (float)Math.Cos(a) * e, 0.04f + (blast ? ay[g] * 2.4f : 0), cz + (float)Math.Sin(a) * e, a, 0.5f, 0.42f, 0.3f, 1, 0.03f, 0.03f, 0.05f); draw(ctx, 36, 0); }
+                    setBlend(ctx, blend, null, 0xFFFFFFFF); setDepth(ctx, seeOnly, 0); vsS(ctx, puffVs, IntPtr.Zero, 0); psS(ctx, smokePs, IntPtr.Zero, 0);
+                    for (int e = 0; e < evs.Length; e++)
+                    {
+                        if (t < evs[e].From || t > evs[e].To) continue; float age = t - evs[e].From, end = evs[e].To - t; int kind = evs[e].Kind; if (kind == 0) { float grow = Math.Min(1, age * 0.9f), fade = Math.Min(1, end * 0.5f); for (int i = 0; i < 26; i++) { float a = i * 2.4f, q = (float)Math.Sqrt(i / 26f) * 2.6f * grow; Put(one, evs[e].X + (float)Math.Cos(a) * q, 0.9f + (i % 5) * 0.55f * grow, evs[e].Z + (float)Math.Sin(a) * q, i * 3.7f, 0.8f, 0.82f, 0.82f, 0, 1.5f * grow + 0.2f, 0.85f * fade, 0); draw(ctx, 6, 0); } }
+                        else if (kind == 1) for (int i = 0; i < 26; i++) { float a = i * 2.4f, q = (float)Math.Sqrt(i / 26f) * 2.2f; Put(one, evs[e].X + (float)Math.Cos(a) * q, 0.35f + 0.18f * (float)Math.Sin(t * 7 + i), evs[e].Z + (float)Math.Sin(a) * q, i * 3.1f, 1, 0.45f, 0.1f, 2, 0.62f, Math.Min(1, end), 0); draw(ctx, 6, 0); }
+                        else if (kind == 2) for (int i = 0; i < 16; i++) { float a = i * 2.4f, q = age * 9 * (0.4f + i / 16f); Put(one, evs[e].X + (float)Math.Cos(a) * q, 0.8f + (i % 4) * 0.4f, evs[e].Z + (float)Math.Sin(a) * q, i * 2.3f, i < 8 ? 1 : 0.4f, i < 8 ? 0.6f : 0.36f, i < 8 ? 0.2f : 0.3f, i < 8 ? 2 : 0, 0.9f + age * 3, Math.Max(0, 1 - age * 2.6f), 0); draw(ctx, 6, 0); }
+                    }
                     int hr = present(swap, 0, 0x200); if (hr < 0) throw new Exception("відеодрайвер перервав тест (0x" + hr.ToString("X8") + ")"); long n = Stopwatch.GetTimestamp(); if (el > warm) Ms.Add((n - last) * 1000 / freq); last = n;
                 }
             }
             finally { quit = true; done.Wait(500); for (int j = 0; j < Jobs; j++) go[j].Set(); th.ForEach(x => x.Join(1000)); }
-        }
-        static int new5(int i, int a, int b, int c, int d, int e) { return i == 0 ? a : i == 1 ? b : i == 2 ? c : i == 3 ? d : e; }
-        public void Dispose() { own.Reverse(); foreach (var p in own) if (p != IntPtr.Zero) Marshal.Release(p); own.Clear(); }
+        }        public void Dispose() { own.Reverse(); foreach (var p in own) if (p != IntPtr.Zero) Marshal.Release(p); own.Clear(); }
 
     }
 
@@ -207,7 +254,7 @@ float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float2 q = 
             var p = Head("Бенчмарк", benchTab == "Тест" ? "Заміряй до змін і після них. Для чесного порівняння закрий зайве й роби по 3 прогони." : "Усі результати: ігровий тест, справжні ігри, затримки й інтернет. Порівнюються лише однакові тести."); var tabs = new WrapPanel { Margin = new Thickness(0, 4, 0, 12) };
             foreach (var x in new[] { "Тест", "Історія" }) { var n = x; var r = new RadioButton { Content = n, GroupName = "benchtab", Style = (Style)root.FindResource("Chip"), IsChecked = benchTab == n }; r.Click += async (s, e) => { benchTab = n; await Go("Бенчмарк"); }; tabs.Children.Add(r); } p.Children.Add(tabs); if (benchTab == "Історія") return await BenchHistory(p);
             if (benchBusy) { var box = new StackPanel { Margin = new Thickness(0, 14, 0, 14) }; var t = Text(benchSay, 17, "Ink"); box.Children.Add(t); var st = Btn("Зупинити", false, () => { benchStop = true; return Task.FromResult(0); }); st.Margin = new Thickness(0, 14, 0, 0); box.Children.Add(st); p.Children.Add(Card(box)); p.Tag = new Action(() => t.Text = benchSay); return p; }
-            var one = Two("Ігровий тест, 2 хвилини", "3D-сцена на весь екран: натовп, дим, вибухи. Навантажує процесор, пам'ять і відеокарту щоразу однаково. Esc зупиняє"); one.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, one, Btn("Запустити", true, () => RunScene())));
+            var one = Two("Ігровий тест, 2 хвилини", "Вулиці, гравці, смоки, молотови й перестрілки, як у матчі CS2. Щоразу той самий маршрут і те саме навантаження. Esc зупиняє"); one.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, one, Btn("Запустити", true, () => RunScene())));
             var game = await Task.Run(() => Running()); var chips = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var x in new[] { 30, 60, 120 }) { int n = x; var r = new RadioButton { Content = n < 60 ? n + " с" : n / 60 + " хв", GroupName = "gsec", Style = (Style)root.FindResource("Chip"), IsChecked = gameSec == n, VerticalAlignment = VerticalAlignment.Center }; r.Click += (s, e) => gameSec = n; chips.Children.Add(r); }
             var g = Btn(game == null ? "Оновити" : "Заміряти " + game.Value.Value, game != null, async () => { if (game == null) { await Go("Бенчмарк"); return; } await RunGame(game.Value.Key, game.Value.Value); }); g.Margin = new Thickness(12, 0, 0, 0); chips.Children.Add(g); var two = Two("Замір справжньої гри", game == null ? "Запусти CS2 або іншу гру й натисни «Оновити». Найкраще міряти на мапі-бенчмарку або повторі" : "Після натискання буде 10 секунд, щоб повернутись у гру. Сигнал означає початок, другий кінець. Програма лише слухає події Windows і гри не торкається"); two.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, two, chips));
             var last = await Task.Run(() => History.Read()); var rec = last.LastOrDefault(x => x.Line != null); DateTime ra; bool fresh = rec != null && DateTime.TryParse(rec.At, out ra) && (DateTime.Now - ra).TotalMinutes < 15; if (!fresh) await ReadyPart(p, game != null); if (rec != null) { p.Children.Add(H("Останній результат")); BenchTable(p, rec, last.LastOrDefault(x => x.Kind == rec.Kind && x.Id != rec.Id && string.CompareOrdinal(x.At, rec.At) <= 0)); } if (fresh) await ReadyPart(p, game != null); return p;
@@ -276,7 +323,8 @@ float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float2 q = 
         // the scene in a small window while Windows counts the same frames from outside
         public static async Task Live(Action<string, bool> ck, StringBuilder o, bool full)
         {
-            Task<List<double>> cap = null; var ms = await SceneWindow.Show(full ? 120 : 12, !full, h => { if (!full) cap = Task.Run(() => Frames.Capture(Process.GetCurrentProcess().Id, 13, () => false)); }); var r = Frames.Result("тест", ms, 12, 0, 0, null); o.AppendLine("     scene: " + ms.Count + " frames; " + string.Join(", ", r.M.Select(m => m.N + " " + m.V.ToString("0.00")))); ck("scene runs", ms.Count > 300);
+            var tw = Environment.GetEnvironmentVariable("SHARIX_TUNE"); if (!string.IsNullOrEmpty(tw)) { var q = tw.Split(';'); Scene.Weight = double.Parse(q[0], CultureInfo.InvariantCulture); Scene.Peak = double.Parse(q[1], CultureInfo.InvariantCulture); }
+            Task<List<double>> cap = null; var ms = await SceneWindow.Show(full && string.IsNullOrEmpty(tw) ? 120 : 12, !full, h => { if (!full) cap = Task.Run(() => Frames.Capture(Process.GetCurrentProcess().Id, 13, () => false)); }); var r = Frames.Result("тест", ms, 12, 0, 0, null); o.AppendLine("     scene: " + ms.Count + " frames; " + string.Join(", ", r.M.Select(m => m.N + " " + m.V.ToString("0.00")))); ck("scene runs", ms.Count > 300);
             if (cap != null) { var c = await cap; double a = History.Get(r, "Середній FPS"), b = 1000.0 * c.Count / c.Sum(); o.AppendLine("     Windows counted " + c.Count + " frames, average " + b.ToString("0")); ck("outside measurement agrees within 12%", Math.Abs(a - b) / a < 0.12); }
         }
     }
