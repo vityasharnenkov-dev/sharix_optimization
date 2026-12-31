@@ -15,8 +15,8 @@ namespace Sharix
         public static void FakeVideo() { Directory.CreateDirectory(Dir); Shell.VideoDemo = Path.Combine(Dir, "shot_video.txt"); File.WriteAllText(Shell.VideoDemo, Video.Replace("\"setting.videocfg_hdr", "\"setting.videocfg_parallax_detail\"\t\t\"1\"\r\n\t\"setting.videocfg_hdr"), Encoding.GetEncoding(28591)); File.Copy(Shell.VideoDemo, Shell.VideoDemo + Cs2Video.Bak, true); }
         public static void Fake()
         {
-            Directory.CreateDirectory(Dir); Cs2Guard.File1 = Path.Combine(Dir, "none.json"); Cs2Set.File1 = Path.Combine(Dir, "shot.json"); Shell.SetState1 = () => new SetNow { Cap = 0, Reflex = true, Nvidia = true };
-            Cs2Set.Save(new SetResult { At = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Note = "пробні дані", Runs = { new SetRun { Name = "Як зараз: без ліміту FPS, Reflex увімкнено", Avg = 681, Low = 210 }, new SetRun { Id = "reflex", Name = "Reflex вимкнено (-noreflex)", Avg = 694, Low = 213 }, new SetRun { Id = "cap", Cap = 240, Name = "Ліміт 240 FPS", Avg = 239, Low = 224 }, new SetRun { Id = "sleep", Name = "Пауза Reflex після такту гри", Avg = 676, Low = 209 } } });
+            Directory.CreateDirectory(Dir); Cs2Guard.File1 = Path.Combine(Dir, "none.json"); Cs2Set.File1 = Path.Combine(Dir, "shot.json"); Shell.SetState1 = () => new SetNow { Cap = 0, Reflex = true, Nvidia = true, CoresOk = true };
+            Cs2Set.Save(new SetResult { At = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Note = "пробні дані", Runs = { new SetRun { Name = "Як зараз: без ліміту FPS, Reflex увімкнено", Avg = 681, Low = 210 }, new SetRun { Id = "reflex", Name = "Reflex вимкнено (-noreflex)", Avg = 694, Low = 213 }, new SetRun { Id = "cap", Cap = 240, Name = "Ліміт 240 FPS", Avg = 239, Low = 224 }, new SetRun { Id = "sleep", Name = "Пауза Reflex після такту гри", Avg = 676, Low = 209 }, new SetRun { Id = "cores", Name = "Гра без ядра 0 і без SMT", Avg = 727, Low = 229 } } });
         }
         public static List<SetVar> Sample() { return Cs2Set.Offer(new SetNow { Cap = 0, Reflex = true, Nvidia = true }, 240); }
 

@@ -83,6 +83,8 @@ namespace Sharix
             for (int i = 0; EnumDisplaySettingsW(null, i, ref m); i++) if (m.W == w && m.H == h && m.Hz > best) best = m.Hz;
             return best;
         }
+        // width, height and refresh rate right now
+        public static int[] Now() { var m = new Mode { Size = (short)Marshal.SizeOf(typeof(Mode)) }; return EnumDisplaySettingsW(null, -1, ref m) ? new[] { m.W, m.H, m.Hz } : new[] { 0, 0, 0 }; }
         // every size the main screen accepts, largest first
         public static List<int[]> Modes()
         {

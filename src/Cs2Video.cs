@@ -37,18 +37,18 @@ namespace Sharix
             var i = new VideoItem { Id = id, Title = title, Text = text, Preset = preset }; foreach (var o in opts) { var p = o.Split('|'); var v = new VideoOpt { Name = p[1], Cost = p.Length > 2 ? p[2] : null }; foreach (var kv in p[0].Split(';')) { var q = kv.Split('='); v.Set[q[0]] = q[1]; } i.Opts.Add(v); } return i;
         }
         // values and names: the game's own menu layout and its four video_defaults files (video version 17)
-        // costs: a test by other people, Ryzen 7 7800X3D + RX 9070 XT, three runs each
+        // costs: github.com/9Erza/CS2-Optimization-Guide, average FPS against everything on the lowest level (979.5), 7800X3D + RX 9070 XT, 1280x960, benchmark map, 3 runs, April 2026
         public static List<VideoItem> All()
         {
             return new List<VideoItem> {
-                I("shadow", "Загальна якість тіней", "Чіткість тіней на землі й стінах", new[] { 0, 1, 2 }, "videocfg_shadow_quality=0|Низько", "videocfg_shadow_quality=1|Середньо", "videocfg_shadow_quality=2|Високо", "videocfg_shadow_quality=3|Дуже високо|−10%"),
+                I("shadow", "Загальна якість тіней", "Чіткість тіней на землі й стінах", new[] { 0, 1, 2 }, "videocfg_shadow_quality=0|Низько", "videocfg_shadow_quality=1|Середньо|−1,9%", "videocfg_shadow_quality=2|Високо|−4,8%", "videocfg_shadow_quality=3|Дуже високо|−10%"),
                 I("dynamic", "Динамічні тіні", "Чи видно тіні гравців від ламп у приміщенні. Лишай «Усі»: тінь видає суперника за рогом", new[] { 1, 1, 1 }, "videocfg_dynamic_shadows=0|Лише сонце", "videocfg_dynamic_shadows=1|Усі|−0,6%"),
-                I("particle", "Деталізація часток", "Іскри, дим, вибухи, вогонь", new[] { 0, 0, 2 }, "videocfg_particle_detail=0|Низько", "videocfg_particle_detail=1|Середньо", "videocfg_particle_detail=2|Високо", "videocfg_particle_detail=3|Дуже високо|−9,6%"),
+                I("particle", "Деталізація часток", "Іскри, дим, вибухи, вогонь. Від «Високо» сильніше просідають найважчі моменти", new[] { 0, 0, 2 }, "videocfg_particle_detail=0|Низько", "videocfg_particle_detail=1|Середньо|−3,9%", "videocfg_particle_detail=2|Високо|−4%", "videocfg_particle_detail=3|Дуже високо|−9,6%"),
                 I("aa", "Згладжування країв", "Прибирає сходинки на краях предметів", new[] { 0, 2, 3 }, "msaa_samples=0;r_csgo_cmaa_enable=0|Вимкнено", "msaa_samples=0;r_csgo_cmaa_enable=1|CMAA2|−1%", "msaa_samples=2;r_csgo_cmaa_enable=0|2x MSAA|−4%", "msaa_samples=4;r_csgo_cmaa_enable=0|4x MSAA|−6%", "msaa_samples=8;r_csgo_cmaa_enable=0|8x MSAA|−12%"),
-                I("texture", "Моделі й текстури", "Чіткість поверхонь, зброї та гравців. Займає відеопам'ять", new[] { 0, 1, 2 }, "videocfg_texture_detail=0|Низько", "videocfg_texture_detail=1|Середньо", "videocfg_texture_detail=2|Високо|−5,5%"),
-                I("filter", "Фільтрування текстур", "Чіткість підлоги й стін під кутом", new[] { 0, 2, 5 }, "r_texturefilteringquality=0|Білінійне", "r_texturefilteringquality=1|Трилінійне", "r_texturefilteringquality=2|2X", "r_texturefilteringquality=3|4X", "r_texturefilteringquality=4|8X", "r_texturefilteringquality=5|16X|−1%"),
+                I("texture", "Моделі й текстури", "Чіткість поверхонь, зброї та гравців. Займає відеопам'ять", new[] { 0, 1, 2 }, "videocfg_texture_detail=0|Низько", "videocfg_texture_detail=1|Середньо|−3%", "videocfg_texture_detail=2|Високо|−5,5%"),
+                I("filter", "Фільтрування текстур", "Чіткість підлоги й стін під кутом", new[] { 0, 2, 5 }, "r_texturefilteringquality=0|Білінійне", "r_texturefilteringquality=1|Трилінійне|−2,7%", "r_texturefilteringquality=2|2X|−0,4%", "r_texturefilteringquality=3|4X|−1,5%", "r_texturefilteringquality=4|8X|−0,8%", "r_texturefilteringquality=5|16X|−1%"),
                 I("shader", "Деталізація шейдерів", "Відблиски й складне світло на поверхнях", new[] { 0, 0, 1 }, "shaderquality=0|Низько", "shaderquality=1|Високо|−1,5%"),
-                I("ao", "Затінення в кутах (AO)", "М'які тіні там, де сходяться стіни й предмети", new[] { 0, 0, 1 }, "videocfg_ao_detail=0|Вимкнено", "videocfg_ao_detail=2|Середньо", "videocfg_ao_detail=3|Високо|−1%"),
+                I("ao", "Затінення в кутах (AO)", "М'які тіні там, де сходяться стіни й предмети", new[] { 0, 0, 1 }, "videocfg_ao_detail=0|Вимкнено", "videocfg_ao_detail=2|Середньо|−0,9%", "videocfg_ao_detail=3|Високо|−0,8%"),
                 I("hdr", "Високий динамічний діапазон", "Точність світлих і темних місць. «Швидкодія» дає трохи зерна", new[] { 0, 0, 1 }, "videocfg_hdr_detail=3|Швидкодія", "videocfg_hdr_detail=-1|Якість|−1,2%"),
                 I("parallax", "Глибина поверхонь (Parallax)", "Об'єм снігу й деяких поверхонь. Замірів ціни немає", new[] { 0, 0, 1 }, "videocfg_parallax_detail=0|Вимкнено", "videocfg_parallax_detail=1|Увімкнено"),
                 I("fsr", "FidelityFX Super Resolution", "Малює меншу картинку й розтягує її. Додає FPS, лише якщо гальмує відеокарта, а картинка мутніша", new[] { 0, 0, 0 }, "videocfg_fsr_detail=0|Вимкнено", "videocfg_fsr_detail=1|Ультраякість", "videocfg_fsr_detail=2|Якість", "videocfg_fsr_detail=3|Баланс", "videocfg_fsr_detail=4|Швидкодія") };
@@ -96,7 +96,7 @@ namespace Sharix
                 sets.Add(z => all[z].IsChecked = true);
                 var two = Two(i.Title, i.Text + (now == -1 ? ". Зараз значення, якого програма не знає" : "")); two.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, two, chips));
             }
-            upd(); var note = Text("Відсотки: приблизна ціна в FPS. Це чужий замір на іншому ПК (Ryzen 7 7800X3D і RX 9070 XT, по 3 прогони), у тебе буде інакше. Де цифри немає, заміру ми не знайшли. Якщо FPS обмежує процесор, легша графіка майже нічого не дасть.", 14, "Muted"); note.Margin = new Thickness(2, 16, 0, 0); p.Children.Add(note); return p;
+            upd(); var note = Text("Відсотки: приблизна ціна в FPS. Порівняно з найнижчим рівнем у 1280x960. Це чужий замір на іншому ПК (Ryzen 7 7800X3D і RX 9070 XT, по 3 прогони, квітень 2026), у тебе буде інакше. Різниці до 3% можуть бути похибкою. Де цифри немає, заміру ми не знайшли. Якщо FPS обмежує процесор, легша графіка майже нічого не дасть.", 14, "Muted"); note.Margin = new Thickness(2, 16, 0, 0); p.Children.Add(note); return p;
         }
     }
 }

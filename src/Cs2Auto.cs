@@ -88,7 +88,7 @@ namespace Sharix
 
     // Id: 0 = as it is now; reflex, cap, sleep = one setting changed
     public class SetVar { public string Id = "", Name, Args = "", Lines = "", Why; public int Cap = -1; }
-    public class SetNow { public string Launch = "", Account; public int Cap = -1; public bool Reflex, Sleep, Nvidia, NoReflex, LaunchCap, HasSleep; }
+    public class SetNow { public string Launch = "", Account; public int Cap = -1; public bool Reflex, Sleep, Nvidia, NoReflex, LaunchCap, HasSleep, CoresOk, CoresBusy; }
     public class SetRun { public string Id = "", Name; public int Cap = -1; public double Avg, Low, AvgWob, LowWob; }
     public class SetResult { public string At, Note; public List<SetRun> Runs = new List<SetRun>(); }
 
@@ -97,7 +97,7 @@ namespace Sharix
         public const int Same = 3, Rounds = 3; public static string File1 = Path.Combine(Path.GetDirectoryName(Engine.LogFile), "cs2settings.json");
         public static SetNow Now()
         {
-            var exec = Cs2.Autoexec(); var t = exec != null && File.Exists(exec) ? Cs2File.Read(exec) : ""; var n = new SetNow { Launch = Cs2.LaunchOptions() ?? "", Account = Cs2Guard.Account() }; var vars = n.Account == null ? null : Cs2Guard.VarsFile(n.Account); var vf = Scale.VideoFile(); return Fill(n, t, vars != null && File.Exists(vars) ? Cs2File.Read(vars) : "", vf == null ? "" : Cs2File.Read(vf), Nv.Available());
+            var exec = Cs2.Autoexec(); var t = exec != null && File.Exists(exec) ? Cs2File.Read(exec) : ""; var n = new SetNow { Launch = Cs2.LaunchOptions() ?? "", Account = Cs2Guard.Account() }; var vars = n.Account == null ? null : Cs2Guard.VarsFile(n.Account); var vf = Scale.VideoFile(); n.CoresOk = Cores.GamePossible; n.CoresBusy = Cores.Background() > 0; return Fill(n, t, vars != null && File.Exists(vars) ? Cs2File.Read(vars) : "", vf == null ? "" : Cs2File.Read(vf), Nv.Available());
         }
         public static SetNow Fill(SetNow n, string exec, string vars, string video, bool nvidia)
         {
@@ -109,7 +109,7 @@ namespace Sharix
         {
             var l = new List<SetVar>(); l.Add(new SetVar { Id = "reflex", Name = "Reflex вимкнено (-noreflex)", Args = "-noreflex ", Why = !n.Nvidia ? "потрібна відеокарта NVIDIA" : n.NoReflex ? "у Steam уже стоїть -noreflex, прибери його для порівняння" : !n.Reflex ? "Reflex вимкнено в самій CS2" : null });
             int alt = n.Cap > 0 ? 0 : cap; l.Add(new SetVar { Id = "cap", Cap = alt, Name = alt == 0 ? "Без ліміту FPS" : "Ліміт " + alt + " FPS", Lines = "fps_max \"" + alt + "\"", Why = n.LaunchCap ? "ліміт заданий у параметрах запуску Steam, він переважить" : null });
-            l.Add(new SetVar { Id = "sleep", Name = n.Sleep ? "Без паузи після такту гри" : "Пауза Reflex після такту гри", Lines = Autoexec.Sleep + " \"" + (n.Sleep ? "false" : "true") + "\"", Why = !n.Reflex ? "діє лише разом із Reflex" : null }); return l;
+            l.Add(new SetVar { Id = "sleep", Name = n.Sleep ? "Без паузи після такту гри" : "Пауза Reflex після такту гри", Lines = Autoexec.Sleep + " \"" + (n.Sleep ? "false" : "true") + "\"", Why = !n.Reflex ? "діє лише разом із Reflex" : null }); if (n.CoresOk) l.Add(new SetVar { Id = "cores", Name = "Гра без ядра 0 і без SMT", Why = n.CoresBusy ? "спершу вимкни резерв на сторінці «Ядра»" : null }); return l;
         }
         public static string NowName(SetNow n) { return "Як зараз: " + CapName(n.Cap) + (n.Nvidia ? n.Reflex ? ", Reflex увімкнено" : ", Reflex вимкнено" : "") + (n.Sleep ? ", пауза після такту" : ""); }
         // the launch line the game wrote into its own log shows what really reached it
@@ -141,35 +141,35 @@ namespace Sharix
         public static int Minutes(int runs) { return (int)Math.Ceiling(runs * 3.3 / 5) * 5; }
         public static string Ask(string now, IList<SetVar> l)
         {
-            int runs = (l.Count + 1) * Rounds; return "Програма порівняє в CS2 " + (l.Count + 1) + " варіанти\n\n• " + now + "\n• " + string.Join("\n• ", l.Select(x => x.Name)) + "\n\nCS2 сама відкриється й закриється " + runs + " разів, по " + Rounds + " на кожен варіант упереміш. Це близько " + Minutes(runs) + " хвилин повного навантаження на процесор і відеокарту. Якщо ПК зараз нестабільний, спершу полагодь його.\n\nВесь цей час не чіпай мишку, клавіатуру й інші програми. Steam має бути запущений, а ти маєш увійти в нього.\n\nНа час тесту програма дописує рядки в кінець autoexec.cfg, а потім повертає файл. Параметри запуску в Steam не змінює. Зупинити можна будь-коли.\n\nТест міряє лише FPS і рівність кадрів. Reflex і ліміт FPS впливають ще й на затримку миші, а її він не міряє.\n\nПочати?";
+            int runs = (l.Count + 1) * Rounds; return "Програма порівняє в CS2 " + (l.Count + 1) + (l.Count + 1 < 5 ? " варіанти" : " варіантів") + "\n\n• " + now + "\n• " + string.Join("\n• ", l.Select(x => x.Name)) + "\n\nCS2 сама відкриється й закриється " + runs + " разів, по " + Rounds + " на кожен варіант упереміш. Це близько " + Minutes(runs) + " хвилин повного навантаження на процесор і відеокарту. Якщо ПК зараз нестабільний, спершу полагодь його.\n\nВесь цей час не чіпай мишку, клавіатуру й інші програми. Steam має бути запущений, а ти маєш увійти в нього.\n\nНа час тесту програма дописує рядки в кінець autoexec.cfg, а потім повертає файл. Параметри запуску в Steam не змінює. Зупинити можна будь-коли.\n\nТест міряє лише FPS і рівність кадрів. Reflex і ліміт FPS впливають ще й на затримку миші, а її він не міряє.\n\nПочати?";
         }
     }
 
     public partial class Shell
     {
-        bool setTest; readonly HashSet<string> setPick = new HashSet<string> { "reflex", "cap", "sleep" }; int setCap; public static Func<SetNow> SetState1 = Cs2Set.Now;
+        bool setTest; readonly HashSet<string> setPick = new HashSet<string> { "reflex", "cap", "sleep", "cores" }; int setCap; public static Func<SetNow> SetState1 = Cs2Set.Now;
         async Task SetPart(StackPanel p)
         {
             if (Cs2.Exe() == null) return; SetNow n = null; SetResult last = null; int waits = 0; double low = 0; await Task.Run(() => { waits = Cs2Guard.Recover(); n = SetState1(); last = Cs2Set.Last(); var r = History.Read().LastOrDefault(x => (x.Kind ?? "").StartsWith("CS2")); if (r != null) low = History.Get(r, "P1"); });
             if (setCap == 0) setCap = low >= 60 ? (int)Math.Round(low * 1.15 / 10) * 10 : 300; p.Children.Add(H("Автотест налаштувань CS2")); if (waits == 2) { p.Children.Add(Row(null, Two("Минулий тест перервався", "Закрий CS2 і відкрий цей розділ ще раз: програма поверне ліміт FPS, як був"), Text("увага", 15, "Warn"))); return; }
-            var boxes = new List<CheckBox>(); var offer = Cs2Set.Offer(n, setCap); var info = new Dictionary<string, string> { { "reflex", "Порівняє з увімкненим Reflex. Без нього затримка миші зазвичай більша, тест її не міряє" }, { "cap", n.Cap > 0 ? "Порівняє з твоїм лімітом " + n.Cap + " FPS. Ліміт робить кадри рівнішими, але середній FPS менший" : "Порівняє з грою без ліміту. Середній FPS буде менший, дивись на 1% low. Ліміт теж впливає на затримку" }, { "sleep", "Рядок " + Autoexec.Sleep + " в autoexec. Доказів користі немає, тому перевір у себе" } };
+            var boxes = new List<CheckBox>(); var offer = Cs2Set.Offer(n, setCap); var info = new Dictionary<string, string> { { "reflex", "Порівняє з увімкненим Reflex. Без нього затримка миші зазвичай більша, тест її не міряє" }, { "cap", n.Cap > 0 ? "Порівняє з твоїм лімітом " + n.Cap + " FPS. Ліміт робить кадри рівнішими, але середній FPS менший" : "Порівняє з грою без ліміту. Середній FPS буде менший, дивись на 1% low. Ліміт теж впливає на затримку" }, { "sleep", "Рядок " + Autoexec.Sleep + " в autoexec. Доказів користі немає, тому перевір у себе" }, { "cores", "Гра отримає по одному потоку на ядрах 1-7. У чужому тесті на 7800X3D було +8% FPS і +11% 1% low" } };
             foreach (var x in offer)
             {
                 var v = x; var sw = new CheckBox { IsChecked = v.Why == null && setPick.Contains(v.Id), IsEnabled = v.Why == null }; System.Windows.Automation.AutomationProperties.SetName(sw, v.Name); sw.Click += (a, b) => { if (sw.IsChecked == true) setPick.Add(v.Id); else setPick.Remove(v.Id); }; if (v.Why == null) boxes.Add(sw); UIElement right = null;
                 if (v.Id == "cap" && v.Cap > 0 && v.Why == null) { var box = new TextBox { Width = 80, Text = setCap.ToString() }; System.Windows.Automation.AutomationProperties.SetName(box, "Ліміт FPS для тесту"); box.TextChanged += (a, b) => { int c; setCap = int.TryParse(box.Text.Trim(), out c) ? c : -1; }; right = box; } p.Children.Add(Row(sw, Two(v.Id == "cap" && v.Cap > 0 ? "Ліміт FPS" : v.Name, v.Why == null ? info[v.Id] : "Недоступно: " + v.Why), right));
             }
-            if (boxes.Count > 1) p.Children.Insert(p.Children.Count - offer.Count, AllRow(boxes, null)); var t = Two("Програма сама запустить CS2 з кожним варіантом", "По " + Cs2Set.Rounds + " прогони на варіант, упереміш. Зі всіма трьома це 12 запусків, близько " + Cs2Set.Minutes(12) + " хвилин. Потім усе повернеться, як було"); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, Btn("Почати…", true, () => RunSet(n))));
+            if (boxes.Count > 1) p.Children.Insert(p.Children.Count - offer.Count, AllRow(boxes, null)); var t = Two("Програма сама запустить CS2 з кожним варіантом", "По " + Cs2Set.Rounds + " прогони на варіант, упереміш. Якщо вибрати все, це " + (boxes.Count + 1) * Cs2Set.Rounds + " запусків, близько " + Cs2Set.Minutes((boxes.Count + 1) * Cs2Set.Rounds) + " хвилин. Потім усе повернеться, як було"); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, Btn("Почати…", true, () => RunSet(n))));
             if (last == null || last.Runs.Count < 2 || last.Runs[0].Id != "") return; p.Children.Add(H("Результат автотесту")); var now = last.Runs[0]; Func<double, string> ms = f => f <= 0 ? "?" : (1000 / f).ToString("0.0"); Func<SetRun, string> time = r => "Час кадру " + ms(r.Avg) + " мс, у важких місцях " + ms(r.Low) + " мс"; Func<double, string> pc = d => Math.Abs(d) < 0.5 ? "" : " (" + (d > 0 ? "+" : "−") + Math.Abs(d).ToString("0") + "%)";
             foreach (var x in last.Runs)
             {
                 var r = x; int j = r == now ? 0 : Cs2Set.Judge(now, r); var two = Two(r.Name, time(r) + (r == now ? "" : ". " + Cs2Set.Verdict(r, j))); two.Margin = new Thickness(0, 0, 16, 0); var right = new StackPanel { Orientation = Orientation.Horizontal }; var nums = Text("середній " + r.Avg.ToString("0") + (r == now ? "" : pc(Clock.Diff(r.Avg, now.Avg))) + ", 1% low " + r.Low.ToString("0") + (r == now ? "" : pc(Clock.Diff(r.Low, now.Low))), 15, j == 1 ? "Good" : "Ink"); nums.VerticalAlignment = VerticalAlignment.Center; right.Children.Add(nums);
-                if (j == 1) { bool set = r.Id == "reflex" ? n.NoReflex : r.Id == "cap" ? n.Cap == r.Cap : n.Sleep == r.Name.StartsWith("Пауза"); var b = set ? (FrameworkElement)Text("стоїть зараз", 15, "Good") : Btn(r.Id == "reflex" ? "Скопіювати для Steam" : "Застосувати", r.Id != "reflex", () => SetApply(r, n)); b.Margin = new Thickness(14, 0, 0, 0); b.VerticalAlignment = VerticalAlignment.Center; right.Children.Add(b); } p.Children.Add(Row(null, two, right));
+                if (j == 1) { bool set = r.Id == "reflex" ? n.NoReflex : r.Id == "cap" ? n.Cap == r.Cap : r.Id == "cores" ? n.CoresBusy : n.Sleep == r.Name.StartsWith("Пауза"); var b = set ? (FrameworkElement)Text("стоїть зараз", 15, "Good") : Btn(r.Id == "reflex" ? "Скопіювати для Steam" : "Застосувати", r.Id != "reflex", () => SetApply(r, n)); b.Margin = new Thickness(14, 0, 0, 0); b.VerticalAlignment = VerticalAlignment.Center; right.Children.Add(b); } p.Children.Add(Row(null, two, right));
             }
             var note = Text(When(last.At) + (string.IsNullOrEmpty(last.Note) ? "" : ", " + last.Note) + ". Різницю до 3% або в межах розкиду між повторами рахуємо як однаковий результат. Затримку миші цей тест не міряє.", 14, "Muted"); note.Margin = new Thickness(2, 12, 0, 0); p.Children.Add(note);
         }
         async Task SetApply(SetRun r, SetNow n)
         {
-            if (r.Id == "reflex") { Clipboard.SetText((n.Launch + " -noreflex").Trim()); Say("Скопійовано. Встав у Steam: CS2, Властивості, Параметри запуску."); return; } bool ok = await Work("Записую…", () => { Cs2File.Closed(); if (r.Id == "cap") Cs2.SaveCap(r.Cap); else Autoexec.SaveSleep(r.Name.StartsWith("Пауза")); }, "Записано. Діє з наступного запуску CS2."); var said = status.Text; await Go("Бенчмарк"); Say(said);
+            if (r.Id == "reflex") { Clipboard.SetText((n.Launch + " -noreflex").Trim()); Say("Скопійовано. Встав у Steam: CS2, Властивості, Параметри запуску."); return; } bool ok = await Work("Записую…", () => { Cs2File.Closed(); if (r.Id == "cap") Cs2.SaveCap(r.Cap); else if (r.Id == "cores") { Cores.OnGame(new[] { "cs2.exe" }); Journal.Add("Ядра", "CS2 без ядра 0 і без SMT", "увімкнено", 2, null); } else Autoexec.SaveSleep(r.Name.StartsWith("Пауза")); }, "Записано. Діє з наступного запуску CS2."); var said = status.Text; await Go("Бенчмарк"); Say(said);
         }
         async Task RunSet(SetNow n)
         {
@@ -184,7 +184,7 @@ namespace Sharix
                     if (benchStop) throw new OperationCanceledException(); var v = vars[order[i]]; string who = "Запуск " + (i + 1) + " з " + order.Count + ". " + v.Name + ". "; benchSay = who + "Запускаю CS2…";
                     runs.Add(await Task.Run(() =>
                     {
-                        Cs2Guard.Put(v.Lines); var t = new Cs2Bench.Tail(Cs2Bench.Log); Cs2Bench.Start(v.Args + "+map_workshop " + Cs2Bench.Map + " " + Cs2Bench.MapName); ours = true; Cs2Report rep; Cs2Bench.Measure(t, 420, 400, () => benchStop, s => benchSay = who + s, out rep); Cs2Bench.Close(); if (Cs2File.Playing()) throw new Exception("CS2 не закрилась"); ours = false; if (rep == null) throw new Exception("CS2 не дала звіту");
+                        Cs2Guard.Put(v.Lines); var t = new Cs2Bench.Tail(Cs2Bench.Log); Cs2Bench.Start(v.Args + "+map_workshop " + Cs2Bench.Map + " " + Cs2Bench.MapName); ours = true; Cs2Report rep; Cs2Bench.Measure(t, 420, 400, () => benchStop, s => { benchSay = who + s; if (v.Id == "cores") foreach (var q in Process.GetProcessesByName("cs2")) using (q) if (!CpuSets.Give(q.Id, CpuSets.OneEach(Hw.Cores, Hw.PerCore))) throw new Exception("Windows не дала змінити ядра для CS2"); }, out rep); Cs2Bench.Close(); if (Cs2File.Playing()) throw new Exception("CS2 не закрилась"); ours = false; if (rep == null) throw new Exception("CS2 не дала звіту");
                         var bad = Cs2Set.Check(t.All, v); if (bad != null) throw new Exception(bad); if (v.Id == "cap") { var f = Cs2Guard.VarsFile(n.Account); var c = File.Exists(f) ? Cs2Guard.Cap(Cs2File.Read(f)) : null; if (c != null && c != v.Cap.ToString()) throw new Exception("CS2 не прийняла ліміт FPS, у неї " + c); } return new SetRun { Id = v.Id, Name = v.Name, Cap = v.Cap, Avg = rep.Avg, Low = rep.P1 };
                     }));
                     if (i + 1 < order.Count) { benchSay = who + "Готово. Наступний за 10 секунд"; for (int k = 0; k < 10 && !benchStop; k++) await Task.Delay(1000); }

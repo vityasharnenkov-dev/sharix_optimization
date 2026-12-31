@@ -455,6 +455,9 @@ namespace Sharix
             l.Add(menu);
             l.Add(T("alttab", ui, "Класичний Alt+Tab", "Компактні іконки замість великих мініатюр.", false, false, "",
                 D("HKCU", CV + "Explorer", "AltTabSettings", 1, null)));
+            l.Add(T("sticky", ui, "Без вікна залипання клавіш", "П'ять натискань Shift або довгий правий Shift більше не викидають із гри. Не вимикай, якщо користуєшся спеціальними можливостями.", false, false, "",
+                S("HKCU", @"Control Panel\Accessibility\StickyKeys", "Flags", "506", "510"), S("HKCU", @"Control Panel\Accessibility\Keyboard Response", "Flags", "122", "126"), S("HKCU", @"Control Panel\Accessibility\ToggleKeys", "Flags", "58", "62")));
+            l.Add(Windowed.Make(test));
             l.Add(T("toasts", ui, "Вимкнути сповіщення", "Нічого не вилазить поверх гри. Повідомлень із месенджерів теж не буде.", false, false, "",
                 D("HKCU", CV + "PushNotifications", "ToastEnabled", 0, 1)));
             return l;
