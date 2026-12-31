@@ -22,7 +22,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Sharix Optimization")]
 [assembly: AssemblyProduct("Sharix Optimization")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace Sharix
 {
@@ -57,7 +57,7 @@ namespace Sharix
             Action<string, string, Func<Task<UIElement>>> add = (n, icon, f) => { pages[n] = f; icons.Add(icon); };
             add("Огляд", "\uE80F", Overview); add("Твіки", "\uE90F", Tweaks); add("Профілі", "\uE7FC", ProfilesPage); add("Ігри", "\uE768", Games); add("Драйвер", "\uE7F4", Driver); add("Живлення", "\uE945", PowerPage);
             add("Ядра", "\uE9E9", CoresPage); add("Пристрої", "\uE950", Devices); add("Процеси", "\uE9F9", ProcessPage); add("Бенчмарк", "\uE9D9", BenchPage); add("Тести", "\uE916", Latency); add("Стрес-тест", "\uEC4A", StressPage); add("Мережа", "\uE774", Network); add("Автозапуск", "\uE7E8", Startup);
-            add("Програми", "\uE71D", Programs); add("Очищення", "\uE74D", Clean); add("Виправлення", "\uE777", RepairPage); add("FACEIT", "\uEA18", FaceitPage); add("Стабільність", "\uE95E", Stability); add("Журнал", "\uE81C", JournalView); add("Рейтинг", "\uE734", RatingPage);
+            add("Програми", "\uE71D", Programs); add("Очищення", "\uE74D", Clean); add("Виправлення", "\uE777", RepairPage); add("FACEIT", "\uEA18", FaceitPage); add("Диски", "\uEDA2", DisksPage); add("Стабільність", "\uE95E", Stability); add("Журнал", "\uE81C", JournalView); add("Рейтинг", "\uE734", RatingPage);
             var bar = (StackPanel)root.FindName("Nav");
             foreach (var name in pages.Keys)
             {
@@ -206,7 +206,7 @@ namespace Sharix
         {
             page.IsEnabled = false; Say(msg);
             try { await Task.Run(act); Say(done); return true; }
-            catch (Exception e) { Say("Не вийшло: " + e.Message); Engine.Log("ERROR " + e); return false; }
+            catch (Exception e) { var hint = Help.Hint(e.Message); Say("Не вийшло: " + e.Message.TrimEnd('.') + "." + (hint == "" ? "" : " " + hint)); Engine.Log("ERROR " + e); return false; }
             finally { page.IsEnabled = true; }
         }
 
@@ -586,6 +586,8 @@ namespace Sharix
             add("Раптові перезавантаження", "Розгін, блок живлення або контакт у корпусі.", reb);
             add("Збої відеодрайвера", "Під час встановлення драйвера одиничні записи нормальні.", gpu);
             add("Вильоти програм", "", app);
+            var wids = whea.Select(x => { var m = Regex.Match(x.What, @"\d+"); return m.Success ? Help.Whea(int.Parse(m.Value)) : "whea"; }).Distinct(); foreach (var k in wids) HelpFor(p, k == "whea18" ? "Помилка ядра процесора: що робити" : k == "whea19" ? "Помилка шини FCLK: що робити" : k == "whea17" ? "Помилка PCI Express: що робити" : "Апаратна помилка: що робити", Help.For(k));
+            if (reb.Count > 0) HelpFor(p, "Раптові перезавантаження: що робити", Help.For("reboot")); if (gpu.Count > 0) HelpFor(p, "Збій відеодрайвера: що робити", Help.For("gpu")); if (app.Count > 0) HelpFor(p, "Вильоти програм: що робити", Help.For("app"));
             var b = Btn("Відкрити журнал змін", false, () => { if (File.Exists(Engine.LogFile)) Process.Start("notepad.exe", "\"" + Engine.LogFile + "\""); else Say("Журнал порожній: програма ще нічого не змінювала."); return Task.FromResult(0); });
             b.Margin = new Thickness(0, 20, 0, 0); p.Children.Add(b);
             return p;
@@ -605,7 +607,7 @@ namespace Sharix
             var w = new Shell();
             if (a.Length == 2 && (a[0] == "--benchtest" || a[0] == "--benchfull")) w.Loaded += async (s, e) => { var o = new StringBuilder(); int bad = 0; try { await BenchTest.Live((n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; }, o, a[0] == "--benchfull"); } catch (Exception x) { o.AppendLine("FAIL " + x); bad++; } File.WriteAllText(a[1], o.ToString(), Encoding.UTF8); app.Shutdown(bad); };
             else if (a.Length >= 2 && a[0] == "--shots") w.Loaded += async (s, e) => { if (a.Length > 2) await ShotRun(w, a[1], a[2]); else await Shots(w, a[1]); app.Shutdown(); };
-            else w.Loaded += (s, e) => { w.Start(); w.Updates(); };
+            else w.Loaded += (s, e) => { w.Start(); w.Updates(); w.WatchDisks(); };
             return app.Run(w);
         }
 
@@ -702,7 +704,7 @@ namespace Sharix
                 try { TimerTask.On(); System.Threading.Thread.Sleep(1500); ck("timer task created", TimerTask.IsOn()); ck("timer process runs", Process.GetProcessesByName("SharixTimer").Length == 1); }
                 finally { TimerTask.Undo(null); TimerTask.PackTask = pack; TimerTask.OwnTask = own; }
                 System.Threading.Thread.Sleep(500); ck("timer process stopped", Process.GetProcessesByName("SharixTimer").Length == 0);
-                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Точки відновлення", "Останній результат", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
+                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Точки відновлення", "Останній результат", "Помилки дисків за 14 днів", "Файлова система", "Погане місце на диску", "Диск не відповідав", "Помилка ядра процесора: що робити", "Помилка шини FCLK: що робити", "Помилка PCI Express: що робити", "Апаратна помилка: що робити", "Раптові перезавантаження: що робити", "Збій відеодрайвера: що робити", "Вильоти програм: що робити", "Як зробити однаковий тест", "Готовність ПК", "Закрити перед тестом", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
                 var list = Catalog.Build(); ck("unique ids", list.Select(x => x.Id).Distinct().Count() == list.Count);
             }
             catch (Exception e) { ck("exception: " + e, false); }

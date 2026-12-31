@@ -20,7 +20,7 @@ using System.Windows.Shapes;
 namespace Sharix
 {
     public class Metric { public string N { get; set; } public double V { get; set; } public string U { get; set; } public string T { get; set; } public int B { get; set; } }      // name, value, unit, meaning; B: 1 more is better, -1 less is better, 0 only information
-    public class BenchRec { public string Id { get; set; } public string At { get; set; } public string Kind { get; set; } public string Note { get; set; } public double Sec { get; set; } public List<Metric> M { get; set; } public int[] Line { get; set; } }
+    public class BenchRec { public string Id { get; set; } public string At { get; set; } public string Kind { get; set; } public string Note { get; set; } public double Sec { get; set; } public List<Metric> M { get; set; } public int[] Line { get; set; } public List<string> Apps { get; set; } public double Load { get; set; } }
 
     public static class History
     {
@@ -210,7 +210,7 @@ float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float2 q = 
             var one = Two("Ігровий тест, 2 хвилини", "3D-сцена на весь екран: натовп, дим, вибухи. Навантажує процесор, пам'ять і відеокарту щоразу однаково. Esc зупиняє"); one.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, one, Btn("Запустити", true, () => RunScene())));
             var game = await Task.Run(() => Running()); var chips = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var x in new[] { 30, 60, 120 }) { int n = x; var r = new RadioButton { Content = n < 60 ? n + " с" : n / 60 + " хв", GroupName = "gsec", Style = (Style)root.FindResource("Chip"), IsChecked = gameSec == n, VerticalAlignment = VerticalAlignment.Center }; r.Click += (s, e) => gameSec = n; chips.Children.Add(r); }
             var g = Btn(game == null ? "Оновити" : "Заміряти " + game.Value.Value, game != null, async () => { if (game == null) { await Go("Бенчмарк"); return; } await RunGame(game.Value.Key, game.Value.Value); }); g.Margin = new Thickness(12, 0, 0, 0); chips.Children.Add(g); var two = Two("Замір справжньої гри", game == null ? "Запусти CS2 або іншу гру й натисни «Оновити». Найкраще міряти на мапі-бенчмарку або повторі" : "Після натискання буде 10 секунд, щоб повернутись у гру. Сигнал означає початок, другий кінець. Програма лише слухає події Windows і гри не торкається"); two.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, two, chips));
-            var last = await Task.Run(() => History.Read()); var rec = last.LastOrDefault(x => x.Line != null); if (rec != null) { p.Children.Add(H("Останній результат")); BenchTable(p, rec, last.LastOrDefault(x => x.Kind == rec.Kind && x.Id != rec.Id && string.CompareOrdinal(x.At, rec.At) <= 0)); } return p;
+            var last = await Task.Run(() => History.Read()); var rec = last.LastOrDefault(x => x.Line != null); DateTime ra; bool fresh = rec != null && DateTime.TryParse(rec.At, out ra) && (DateTime.Now - ra).TotalMinutes < 15; if (!fresh) await ReadyPart(p, game != null); if (rec != null) { p.Children.Add(H("Останній результат")); BenchTable(p, rec, last.LastOrDefault(x => x.Kind == rec.Kind && x.Id != rec.Id && string.CompareOrdinal(x.At, rec.At) <= 0)); } if (fresh) await ReadyPart(p, game != null); return p;
         }
         static KeyValuePair<int, string>? Running()
         {
@@ -221,16 +221,16 @@ float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float2 q = 
         void KeepBench(BenchRec r) { History.Add(r); Journal.Bench(r.Kind, History.Get(r, "Середній FPS"), History.Get(r, "P1")); }
         async Task RunScene()
         {
-            if (benchBusy || stressBusy || job != "") { Say("Зачекай, поки закінчиться поточна дія."); return; } if (Process.GetProcessesByName("cs2").Length > 0) { Say("Спершу закрий CS2: вона забере частину потужності."); return; } benchBusy = true; string end;
-            try { var note = await Task.Run(() => BenchNote()); var l = await Task.Run(() => Frames.Load1()); var tickWas = onTick; onTick = null; var ms = await SceneWindow.Show(120, false, null); onTick = tickWas; var r = Frames.Result(Frames.Synthetic, ms, 120, l[0], l[1], note); KeepBench(r); benchOpen = r.Id; end = "Готово: середній " + History.Get(r, "Середній FPS").ToString("0") + ", P1 " + History.Get(r, "P1").ToString("0") + "."; }
+            if (benchBusy || stressBusy || job != "") { Say("Зачекай, поки закінчиться поточна дія."); return; } if (Process.GetProcessesByName("cs2").Length > 0) { Say("Спершу закрий CS2: вона забере частину потужності."); return; } if (!await ReadyToRun(false)) return; benchBusy = true; string end;
+            try { var note = await Task.Run(() => BenchNote()); var l = await Task.Run(() => Frames.Load1()); var tickWas = onTick; onTick = null; var ms = await SceneWindow.Show(120, false, null); onTick = tickWas; var r = Frames.Result(Frames.Synthetic, ms, 120, l[0], l[1], note); r.Apps = ready.Apps; r.Load = ready.Load; KeepBench(r); benchOpen = r.Id; end = "Готово: середній " + History.Get(r, "Середній FPS").ToString("0") + ", P1 " + History.Get(r, "P1").ToString("0") + "."; }
             catch (OperationCanceledException) { end = "Тест зупинено, результат не записано."; } catch (Exception e) { end = "Тест не вийшов: " + e.Message; Engine.Log("ERROR bench " + e); } benchBusy = false; await Go("Бенчмарк"); Activate(); Say(end);
         }
         async Task RunGame(int pid, string name)
         {
-            if (benchBusy || stressBusy || job != "") return; benchBusy = true; benchStop = false; string end; try
+            if (benchBusy || stressBusy || job != "") return; if (!await ReadyToRun(true)) return; benchBusy = true; benchStop = false; string end; try
             {
                 var note = await Task.Run(() => BenchNote()); for (int i = 10; i > 0 && !benchStop; i--) { benchSay = "Повернись у гру. Почну через " + i + " с"; if (i == 10) await Go("Бенчмарк"); await Task.Delay(1000); } if (benchStop) throw new OperationCanceledException(); benchSay = "Записую кадри гри, " + gameSec + " с. Грай далі"; System.Media.SystemSounds.Asterisk.Play(); int sec = gameSec; var l = await Task.Run(() => Frames.Load1()); var ms = await Task.Run(() => Frames.Capture(pid, sec, () => benchStop)); System.Media.SystemSounds.Asterisk.Play(); if (benchStop) throw new OperationCanceledException();
-                var cs = name == "Counter-Strike 2" ? Online.ThisPc().Res : ""; var r = Frames.Result(name, ms, sec, l[0], l[1], note + (cs == "" ? "" : ", " + cs)); KeepBench(r); benchOpen = r.Id; end = name + ": середній " + History.Get(r, "Середній FPS").ToString("0") + ", P1 " + History.Get(r, "P1").ToString("0") + ".";
+                var cs = name == "Counter-Strike 2" ? Online.ThisPc().Res : ""; var r = Frames.Result(name, ms, sec, l[0], l[1], note + (cs == "" ? "" : ", " + cs)); r.Apps = ready.Apps; r.Load = ready.Load; KeepBench(r); benchOpen = r.Id; end = name + ": середній " + History.Get(r, "Середній FPS").ToString("0") + ", P1 " + History.Get(r, "P1").ToString("0") + ".";
             }
             catch (OperationCanceledException) { end = "Замір зупинено, результат не записано."; } catch (Exception e) { end = "Замір не вийшов: " + e.Message; Engine.Log("ERROR game bench " + e); } benchBusy = false; if (nav["Бенчмарк"].IsChecked == true) await Go("Бенчмарк"); Say(end);
         }
@@ -241,6 +241,7 @@ float4 smoke(S v) : SV_Target { float r = dot(v.u,v.u); clip(1 - r); float2 q = 
             {
                 const double w = 960, h = 110; double top = Math.Max(500, r.Line.OrderBy(x => x).ElementAt((int)(r.Line.Length * 0.98)) * 1.15); var pl = new Polyline { Stroke = B("Accent"), StrokeThickness = 1.5, StrokeLineJoin = PenLineJoin.Round }; for (int i = 0; i < r.Line.Length; i++) pl.Points.Add(new Point(i * w / (r.Line.Length - 1), h - Math.Min(1, r.Line[i] / top) * h)); var c = new Canvas { Width = w, Height = h, ClipToBounds = true }; c.Children.Add(pl); var box = new StackPanel { Margin = new Thickness(0, 14, 0, 12) }; box.Children.Add(new Viewbox { Child = c, Stretch = Stretch.Fill, Height = h }); var cap = Text("Час найповільнішого кадру протягом тесту, верх графіка " + (top / 100).ToString("0.0") + " мс. Рівна низька лінія: плавна гра", 13, "Muted"); cap.Margin = new Thickness(0, 8, 0, 0); box.Children.Add(cap); p.Children.Add(Card(box)); p.Children.Add(new Border { Height = 12 });
             }
+            var dif = Ready.Differences(r, prev); if (dif.Count > 0) { var w1 = Two("Умови не такі самі, як минулого разу", string.Join("\n", dif)); w1.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, w1, Text("увага", 15, "Warn"))); }
             foreach (var m in r.M)
             {
                 double was = prev == null ? 0 : History.Get(prev, m.N), diff = was > 0 ? (m.V - was) / was * 100 : 0; bool any = was > 0 && m.B != 0, same = Math.Abs(diff) < 3; var right = new StackPanel { Orientation = Orientation.Horizontal }; if (any) { var d = Text((diff >= 0 ? "+" : "") + diff.ToString("0.#") + "%", 14, same ? "Muted" : diff * m.B > 0 ? "Good" : "Warn"); d.VerticalAlignment = VerticalAlignment.Center; d.Margin = new Thickness(0, 0, 16, 0); right.Children.Add(d); } right.Children.Add(Text(Num(m), 19, "Ink")); var two = Two(m.N, m.T); two.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, two, right));
