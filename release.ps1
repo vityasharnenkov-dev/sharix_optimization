@@ -3,7 +3,7 @@
 param([Parameter(Mandatory)][string]$Notes, [string]$Version)
 $ErrorActionPreference = 'Stop'; $root = $PSScriptRoot; $utf = New-Object Text.UTF8Encoding $false; $bom = New-Object Text.UTF8Encoding $true
 $key = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Sharix keys\update-key.xml'; if (-not (Test-Path $key)) { throw "Signing key not found: $key" }
-$git = 'C:\Program Files\Git\cmd\git.exe'; $repo = 'https://github.com/vityasharnenkov-dev/sharix_optimization/raw'
+$git = 'C:\Program Files\Git\cmd\git.exe'; $repo = 'https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags'
 $app = "$root\src\App.cs"; $text = [IO.File]::ReadAllText($app); $now = [version][regex]::Match($text, 'AssemblyVersion\("([\d.]+)"\)').Groups[1].Value
 if (-not $Version) { $Version = "$($now.Major).$($now.Minor).$($now.Build + 1)" }; if ([version]$Version -le [version]"$($now.Major).$($now.Minor).$($now.Build)") { throw "Version must be higher than $now" }
 [IO.File]::WriteAllText($app, $text.Replace("AssemblyVersion(`"$now`")", "AssemblyVersion(`"$Version.0`")"), $bom)
@@ -21,5 +21,8 @@ $msg = "$env:TEMP\sharix-commit.txt"; [IO.File]::WriteAllText($msg, "Version ${V
 } catch { [IO.File]::WriteAllText($app, $text, $bom); throw }          # nothing published: the old number comes back
 & $git -C $root add -A; & $git -C $root commit -q -F $msg; if ($LASTEXITCODE) { throw 'commit failed' }; & $git -C $root tag "v$Version"
 # the tag goes first, so the file already exists when programs read its description
-& $git -C $root push -q origin "v$Version"; if ($LASTEXITCODE) { throw 'push of the tag failed' }; & $git -C $root push -q origin main; if ($LASTEXITCODE) { throw 'push failed' }
+& $git -C $root push -q origin "v$Version"; if ($LASTEXITCODE) { throw 'push of the tag failed' }
+$probe = "$env:TEMP\sharix-probe.bin"; $good = $false; foreach ($i in 1..8) { curl.exe -sL -m 40 -o $probe $info.url; if ((Test-Path $probe) -and (Get-FileHash $probe).Hash -eq $info.sha256) { $good = $true; break }; Start-Sleep 4 }
+if (-not $good) { throw "The published file does not download yet. Nothing was announced; run: git push origin main" }
+& $git -C $root push -q origin main; if ($LASTEXITCODE) { throw 'push failed' }
 "Published $Version"

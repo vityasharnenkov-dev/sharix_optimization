@@ -24,7 +24,7 @@ namespace Sharix
     {
         // the matching private key never leaves the author's PC, so a stolen GitHub account cannot push a program here
         public static string PublicKey = "<RSAKeyValue><Modulus>19gSd91DElslcinqAV0PS/K1vA+8F0yJrpVbdjX/Koo7GzxxdEMFIM0bgUt5UJQXBxSJzWF4BAgmBX1xPjFKdL3i+/ZhEohYCPfId3wTPd8TsZNP+PTQe7nKvAmXMj4nJ2HEIsLAZNLX1SqDJESmQQBizyCYoov2gEm9wuObIDQR6T8NvDBqDd2qQTbjoHzhyj+xcSh/WmG5ckVgeBX9ElkExmN0steQO3EDuttTd5hs7vqey4y2UZAKFkSxHCk+vjpdg83EyqXmB2YtmC/Vz5iC99CQhCx6HSOIDyoqTYfuWmZHGArxpF+IzJlJmUJ4hvYF3DngZ1cT1PgWlfLaqZZfQgg6GVRRCU0F6+/jEL0XWzWwUMHiB2LxiaB5EcxSgxJId0avFGHIJj5BhGK/K/OGw5Zf4fxiXeMD+vKhXh2d8H+RzLL6P17ACTy7/OeR9KorST7RIzAYlleLSKCvn/+CZevUThWyaifjKbDhaumYnGeFFDKBpQzzLeYJqaaB</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
-        public static string Feed = "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/main/update.json", Allowed = "https://github.com/vityasharnenkov-dev/sharix_optimization/raw/v";
+        public static string Feed = "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/main/update.json", Allowed = "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v";
         const string Reg = @"SOFTWARE\SharixOptimization"; public static string Exe = Assembly.GetExecutingAssembly().Location, Stage = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Sharix Optimization", "Update");
         public static Version Current = Assembly.GetExecutingAssembly().GetName().Version;
         public static string Show(Version v) { return v.Major + "." + v.Minor + "." + Math.Max(0, v.Build); }
