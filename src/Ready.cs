@@ -46,7 +46,7 @@ namespace Sharix
     public partial class Shell
     {
         ReadyState ready; DateTime readyAt;
-        static readonly string[] steps = { "Перезавантаж ПК і зачекай 3 хвилини, поки відпрацює автозапуск.", "Закрий усе, що показує перевірка нижче. Discord можна лишити, але тоді щоразу лишай.", "Не чіпай мишку й клавіатуру під час ігрового тесту.", "Для CS2 бери ту саму мапу-бенчмарк або той самий повтор, роздільність і налаштування.", "Зроби 3 прогони й дивись на середній з них. Перший часто гірший: кеші ще порожні.", "Міняй щось одне за раз, а потім повтори ті самі 3 прогони." };
+        static readonly string[] steps = { "Перезавантаж ПК і зачекай 3 хвилини, поки відпрацює автозапуск.", "Закрий усе, що показує перевірка нижче. Discord можна лишити, але тоді щоразу лишай.", "Не чіпай мишку й клавіатуру під час ігрового тесту.", "Для CS2 найкраще «Бенчмарк у самій CS2»: та сама мапа й той самий маршрут. Роздільність і графіку не міняй.", "Зроби 3 прогони й дивись на середній з них. Перший часто гірший: кеші ще порожні.", "Міняй щось одне за раз, а потім повтори ті самі 3 прогони." };
         async Task ReadyPart(StackPanel p, bool game)
         {
             p.Children.Add(H("Як зробити однаковий тест")); var how = new StackPanel { Margin = new Thickness(0, 12, 0, 12) }; for (int i = 0; i < steps.Length; i++) { var g = new DockPanel { Margin = new Thickness(0, i == 0 ? 0 : 7, 0, 0) }; var n = Text((i + 1).ToString(), 15, "Accent"); n.Width = 26; DockPanel.SetDock(n, Dock.Left); g.Children.Add(n); g.Children.Add(Text(steps[i], 14, "Ink")); how.Children.Add(g); } p.Children.Add(Card(how));
