@@ -1,8 +1,8 @@
 {
-    "version":  "1.8.0",
-    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.8.0/Sharix%20Optimization.exe",
-    "sha256":  "A60410FFC3572D7CFA280C94E417D99B6C71A60DB905E6C9FDF30D10BFC354F9",
-    "size":  937984,
-    "notes":  "Рейтинг гравців: вхід через Google, власний нік і результат із бенчмарку CS2",
-    "signature":  "b3Qx+wvHJlb+ePtxaOlUPvD6Iv+p7f14QWoTPZsPXxWdSY0M3WsPp14FP63RUhOjzJ4uBrYDG6czc/8xsqfupOm8BNREZknmSzvRlGXWQhGxABMOZJJ/nzfjLrQnyXVHkEmi90uaHvfoJzPVGCiR0wrTzL+0gmR+5GRWN5P0rgtYxF8a7wk0m4L3Vk5T2VH1cn5taF3zag7rzeRNgxGwb5ZlAriOAxSk60az3CZIRLGgQTdUSPnuxY614+ei6w1bXfZEyJh6qo+KpZUxsFyM43rblPjaiL4Q2sQdBZ1l8idf/PzxACjdQR9kJmqGxQm9dh0Ikdefjtv5G28jssAZaa/RCXNOw1hqBLCyplkhi4coYZN0GnoGn3qVCSs61u/yU1IbqP+NAc1fTmQ6wzLi6P915FTA8Azd7oZcnFWzv7JEa1hYTrjtXTyiaOh/X7lahCLWe8Mg603VsoO+JzQqCUXu+Unyz1GcUY8/ZYyTp80dxtrhsAx+mF6a5CUFQrK/"
+    "version":  "1.9.0",
+    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.9.0/Sharix%20Optimization.exe",
+    "sha256":  "D7F4549CF140D39409BA5A09B754500EFBCCFDBA19B091811AF8C843E9DBBCB9",
+    "size":  983040,
+    "notes":  "Перевірка кожного ядра процесора для PBO і Curve Optimizer: знаходить нестабільне ядро й радить, що змінити",
+    "signature":  "pRHkKvnMDiigoSzlpA/S7bSOLB5A1UnOaartPyU0na/FcKdV10lLwkprRqGNmcuEIOY+CimlmYofxa+FADexZDCGlZ4Q+pMM9AB3P0GexkB4Jdq5nsU7yvaoJEKgQlR1ZjUZYIOM8meoHtoCO9sC1Cvv8ucOyXvknvoB3QxoSu8NBAQ6973C2u3Lwu1iifnfr3PvFoxQmPp7Umm9oSMMMp2cmRGOcpIIg6LsvTc1/a5svE5u4StdFrR4wgTRFI+M2fT+DtUW25GsNGhgPAR7By9gmX9NZQRUHJx2wKAWroDujDuZqYWvoU7UaVT1VAYSl+YwA/Waec91ht0A5tAL2+BD9fISvH4eMnk4QXA/fBaBXTbL9x7UbdGnk84v60oU7L2B2rMECjuJE82k/cnHmf9Hqmh1DiPD7LL3FJPkw4j9OayUfE1o0XcrrUc04atH+IRJlxbwatk8rC4Ds/Btnrbke1Ss1SWn1KZ6YVgx63/FvR5A3v2gweuylD1YWH+S"
 }
