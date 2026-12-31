@@ -195,13 +195,16 @@ namespace Sharix
         }
         public static bool HasBackup(string id) { return Read("HKLM", Store, id) != null; }
 
-        public static void Apply(Tweak t)
+        public static void Apply(Tweak t) { Apply(t, null); }
+        // note: gets the values right before this change, first the registry ones, then with the custom part
+        public static void Apply(Tweak t, Action<List<Saved>> note)
         {
             if (t.Title != null) Safety.Before(t.Title);
             var before = Journal.Values(t);
             var saved = Load(t.Id);
             var ops = t.Ops.Where(Applicable).ToList();
             foreach (var o in ops) if (!saved.ContainsKey(o.Id)) saved[o.Id] = Capture(o);
+            var was = note == null ? null : ops.Select(Capture).ToList(); if (note != null) note(was);
             Save(t.Id, saved);                                   // the backup is written before anything changes
             foreach (var o in ops)
             {
@@ -210,12 +213,19 @@ namespace Sharix
             }
             if (t.CustomApply != null && !t.CustomState())
             {
-                var data = t.CustomApply();
+                var data = t.CustomApply(); if (note != null) { was.Add(new Saved { Id = "custom", Existed = true, Data = data }); note(was); }
                 if (!saved.ContainsKey("custom")) { saved["custom"] = new Saved { Id = "custom", Existed = true, Data = data }; Save(t.Id, saved); }
                 else if (t.CustomMerge != null) { saved["custom"].Data = t.CustomMerge(saved["custom"].Data, data); Save(t.Id, saved); }
             }
             if (t.After != null) t.After();
             Journal.Tweak(t, true, before); Log("ON   " + t.Id + "  " + t.Title);
+        }
+
+        // back to exactly the given values; forget = this tweak had no backup of its own before
+        public static void UndoTo(Tweak t, List<Saved> was, bool forget)
+        {
+            Safety.Before(t.Title); var before = Journal.Values(t); foreach (var s in was.Where(x => x.Id != "custom")) { Restore(s); var o = t.Ops.FirstOrDefault(x => x.Id == s.Id); if (o != null && o.Service != null) StartServiceIfAuto(o); }
+            var c = was.FirstOrDefault(x => x.Id == "custom"); if (c != null && t.CustomUndo != null) t.CustomUndo(c.Data); if (forget) Save(t.Id, new Dictionary<string, Saved>()); if (t.After != null) t.After(); Journal.Tweak(t, false, before); Log("BACK " + t.Id + "  " + t.Title);
         }
 
         public static void Undo(Tweak t)

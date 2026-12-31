@@ -43,9 +43,10 @@ namespace Sharix
     {
         public static MessageBoxResult Show(string text, string title) { return Show(Application.Current == null || Application.Current.MainWindow == null || !Application.Current.MainWindow.IsLoaded ? null : Application.Current.MainWindow, text, title, MessageBoxButton.OK, MessageBoxImage.Warning); }
         public static MessageBoxResult Show(Window owner, string text, string title, MessageBoxButton b, MessageBoxImage i) { return Show(owner, text, title, b, i, MessageBoxResult.None); }
-        public static MessageBoxResult Show(Window owner, string text, string title, MessageBoxButton b, MessageBoxImage i, MessageBoxResult def)
+        public static MessageBoxResult Show(Window owner, string text, string title, MessageBoxButton b, MessageBoxImage i, MessageBoxResult def) { return Show(owner, text, title, b, i, def, null); }
+        public static MessageBoxResult Show(Window owner, string text, string title, MessageBoxButton b, MessageBoxImage i, MessageBoxResult def, UIElement more)
         {
-            double was = 1; UIElement back = owner == null ? null : owner.Content as UIElement; if (back != null) { was = back.Opacity; back.Opacity = 0.35; } try { var w = new DialogWindow(owner, text, title, b, i, def); w.ShowDialog(); return w.Result; } finally { if (back != null) back.Opacity = was; }
+            double was = 1; UIElement back = owner == null ? null : owner.Content as UIElement; if (back != null) { was = back.Opacity; back.Opacity = 0.35; } try { var w = new DialogWindow(owner, text, title, b, i, def, more); w.ShowDialog(); return w.Result; } finally { if (back != null) back.Opacity = was; }
         }
         // the button says what will happen: the verb of the last question, otherwise of the first sentence
         public static string Verb(string text)
@@ -56,15 +57,18 @@ namespace Sharix
     public class DialogWindow : Window
     {
         public MessageBoxResult Result = MessageBoxResult.No;
-        public DialogWindow(Window owner, string text, string title, MessageBoxButton b, MessageBoxImage i, MessageBoxResult def)
+        public DialogWindow(Window owner, string text, string title, MessageBoxButton b, MessageBoxImage i, MessageBoxResult def) : this(owner, text, title, b, i, def, null) { }
+        // more = a list to choose from, under the text
+        public DialogWindow(Window owner, string text, string title, MessageBoxButton b, MessageBoxImage i, MessageBoxResult def, UIElement more)
         {
-            if (owner != null) { Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner; } else WindowStartupLocation = WindowStartupLocation.CenterScreen; Title = title; Width = 596; bool ask = b != MessageBoxButton.OK, warn = i == MessageBoxImage.Warning; if (!ask) Result = MessageBoxResult.OK; var verb = Msg.Verb(text); bool kill = Regex.IsMatch(verb, "^(Видалити|Завершити)");
+            if (owner != null) { Owner = owner; WindowStartupLocation = WindowStartupLocation.CenterOwner; } else WindowStartupLocation = WindowStartupLocation.CenterScreen; Title = title; Width = more == null ? 596 : 780; bool ask = b != MessageBoxButton.OK, warn = i == MessageBoxImage.Warning; if (!ask) Result = MessageBoxResult.OK; var verb = Msg.Verb(text); bool kill = Regex.IsMatch(verb, "^(Видалити|Завершити)");
             // the first paragraph is the question, the rest explains it
             var parts = Regex.Split(text.Trim().Replace("\r", ""), @"\n\s*\n"); var body = new StackPanel(); for (int k = 0; k < parts.Length; k++)
             {
                 if (Regex.IsMatch(parts[k].Trim(), @"^(Продовжити|Почати|Застосувати|Запустити все одно)\?$") && parts.Length > 1) continue; if (k == 0) { var h = Theme.T(parts[k], parts[k].Length < 160 ? 18 : 15, "Ink"); h.FontWeight = parts[k].Length < 160 ? FontWeights.SemiBold : FontWeights.Normal; body.Children.Add(h); continue; }
                 var block = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; foreach (var line in parts[k].Split('\n')) { var s = line.Trim(); if (s == "") continue; bool dot = s.StartsWith("•"); var row = new DockPanel { Margin = new Thickness(0, 0, 0, 4) }; if (dot) { var d = Theme.T("•", 15, "Accent"); d.Width = 18; DockPanel.SetDock(d, Dock.Left); row.Children.Add(d); s = s.Substring(1).Trim(); } row.Children.Add(Theme.T(s, 14.5, dot ? "Ink" : "Muted")); block.Children.Add(row); } body.Children.Add(block);
             }
+            if (more != null) body.Children.Add(more);
             var icon = new Border { Width = 46, Height = 46, CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(warn ? Color.FromRgb(0x2E, 0x24, 0x05) : Color.FromRgb(0x30, 0x08, 0x0C)), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, 18, 0), Child = new TextBlock { Text = kill ? "\uE74D" : warn ? "\uE7BA" : ask ? "\uE9CE" : "\uE946", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 21, Foreground = Theme.B(warn ? "Warn" : "Accent"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
             var top = new DockPanel(); DockPanel.SetDock(icon, Dock.Left); top.Children.Add(icon); top.Children.Add(new ScrollViewer { Content = body, MaxHeight = 430, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Resources = Theme.Res.Resources });
             var row2 = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 24, -10, 0) }; Action<string, bool, MessageBoxResult> add = (s, main, r) => { var x = Theme.Btn(s, main); x.Click += (o, e) => { Result = r; Close(); }; if (ask ? r == MessageBoxResult.No : true) x.IsCancel = true; if (def == MessageBoxResult.No ? r == MessageBoxResult.No : r != MessageBoxResult.No) { x.IsDefault = true; Loaded += (o, e) => x.Focus(); } row2.Children.Add(x); };
@@ -91,6 +95,8 @@ namespace Sharix
         {
             var l = new List<Window> { new DialogWindow(null, Shell.CoreAsk(2880), "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No), new DialogWindow(null, "Видалити «Display Driver Uninstaller»?", "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.None), new DialogWindow(null, "Буде ввімкнено:\n\n• План живлення для гри\n• Профіль NVIDIA для CS2\n• Без раптових завдань Windows\n\nСтарі значення збережуться. Продовжити?", "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.None), new DialogWindow(null, "Програма по черзі поставить відеокарту й мишку на кожне ядро і двічі заміряє затримки.\n\nТриває близько 5 хвилин. Весь цей час екран блиматиме, а мишка й клавіатура ненадовго відключатимуться.\n\nЗакрий ігри, браузер, запис і стрім, збережи роботу.\n\nEsc зупиняє підбір і повертає як було. Почати?", "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.None), new DialogWindow(null, "Не вдалося прочитати файл.", "Sharix Optimization", MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.None), new SetupWindow(false), new SetupWindow(true) };
             l.Add(new DialogWindow(null, Shell.ClockAsk(new List<ClockRun> { new ClockRun(), new ClockRun { Mode = 1, Mhz = 1665 }, new ClockRun { Mode = 2, Mhz = 1890 } }, 9, 30), "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No));
+            l.Add(new DialogWindow(null, Batch.Ask, "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.None, main.BatchList(Batch.Offer(Catalog.Build(), x => 0), new HashSet<Tweak>())));
+            l.Add(new DialogWindow(null, Batch.Ask, "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.None, main.BatchList(Batch.Offer(Catalog.Build(), x => Batch.Default(x) || x.Risk == "" ? 2 : 0), new HashSet<Tweak>())));
             int i = 0; foreach (var w in l) { w.Left = -3000; w.WindowStartupLocation = WindowStartupLocation.Manual; w.ShowActivated = false; w.Show(); await Task.Delay(250); snap((FrameworkElement)VisualTreeHelper.GetChild(w, 0), System.IO.Path.Combine(dir, "w" + (++i) + ".png")); w.Close(); }
             main.Start(); main.ShowLefts(); await main.Go("Програми"); await Task.Delay(400); snap((FrameworkElement)main.Content, System.IO.Path.Combine(dir, "w" + (++i) + ".png"));
         }

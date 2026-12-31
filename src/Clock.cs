@@ -185,7 +185,7 @@ namespace Sharix
                     runs.Add(await Task.Run(() =>
                     {
                         Clock.Try(o.Mhz); var t = new Cs2Bench.Tail(Cs2Bench.Log); Cs2Bench.Start("+map_workshop " + Cs2Bench.Map + " " + Cs2Bench.MapName); ours = true; bool on = true; var seen = new List<double>(); Thread watch = null; Cs2Report rep; List<double> ms;
-                        try { ms = Cs2Bench.Measure(t, 420, 400, 0, () => benchStop, s => { benchSay = who + s; watch = new Thread(() => { try { while (on) { int f = Clock.Card.Mhz(c.Bus, 0); if (f > 0) lock (seen) seen.Add(f); Thread.Sleep(1000); } } catch (Exception e) { Engine.Log("clock in game: " + e.Message); } }) { IsBackground = true }; watch.Start(); }, out rep); } finally { on = false; if (watch != null) watch.Join(3000); }
+                        try { ms = Cs2Bench.Measure(t, 420, 400, () => benchStop, s => { benchSay = who + s; watch = new Thread(() => { try { while (on) { int f = Clock.Card.Mhz(c.Bus, 0); if (f > 0) lock (seen) seen.Add(f); Thread.Sleep(1000); } } catch (Exception e) { Engine.Log("clock in game: " + e.Message); } }) { IsBackground = true }; watch.Start(); }, out rep); } finally { on = false; if (watch != null) watch.Join(3000); }
                         Cs2Bench.Close(); ours = false; if (rep == null) throw new Exception("CS2 не дала звіту"); lock (seen) return new ClockRun { Mode = o.Mode, Mhz = o.Mhz, Avg = rep.Avg, Low = rep.P1, Real = (int)Clock.Median(seen) };
                     }));
                     // the first run without a lock shows which clock this card really holds

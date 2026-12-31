@@ -308,6 +308,7 @@ namespace Sharix
         {
             var st = await Task.Run(() => tweaks.ToDictionary(t => t, t => Engine.State(t)));
             var p = Head("Твіки", "Вимикач показує справжній стан Windows, навіть якщо твік увімкнув хтось інший. Вимкнення повертає попереднє значення або стандартне для Windows.");
+            BatchPart(p, st);
             foreach (var g in tweaks.GroupBy(t => t.Group))
             {
                 p.Children.Add(H(g.Key));
