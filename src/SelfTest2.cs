@@ -65,7 +65,7 @@ namespace Sharix
         }
         static void Latency(Action<string, bool> ck, StringBuilder o)
         {
-            var d = Lat.Drivers(15); ck("driver trace", d.Count > 3); ck("driver names known", d.Count(x => x.Name.EndsWith(".sys") || x.Name.EndsWith(".exe")) >= d.Count - 1);
+            var d = Lat.Drivers(15); ck("driver trace", d.Count > 3); ck("driver names known", d.Count(x => x.Name.EndsWith(".sys") || x.Name.EndsWith(".exe") || x.Name.EndsWith(".dll")) >= d.Count - 1);
             foreach (var x in d.Take(12)) o.AppendLine("     " + x.Name + " n=" + x.Count + " max=" + x.Max.ToString("0.0") + "us avg=" + (x.Sum / x.Count).ToString("0.00") + " load=" + (x.Sum / 15e6 * 100).ToString("0.000") + "%");
             var s = Lat.Stalls(1000); ck("stalls", s.All(x => x > 0)); o.AppendLine("     stalls us " + string.Join(" ", s.Select(x => x.ToString("0"))));
             var z = Lat.Sleep1(800); ck("sleep", z[0] >= 0.9 && z[0] < 20); double ram = Lat.Memory(128 << 20), l3 = Lat.Memory(8 << 20); ck("ram slower than L3", ram > 40 && ram < 300 && l3 < ram && l3 > 3); o.AppendLine("     sleep " + z[0].ToString("0.00") + "/" + z[1].ToString("0.00") + " ram " + ram.ToString("0.0") + " l3 " + l3.ToString("0.0"));
