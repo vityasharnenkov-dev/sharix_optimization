@@ -46,6 +46,7 @@ namespace Sharix
         public Func<bool> CustomState;          // extra non-registry part
         public Func<string> CustomApply;        // returns data needed for undo
         public Action<string> CustomUndo;       // null argument = no backup
+        public Func<string, string, string> CustomMerge;   // adds to an older backup what it did not cover
         public Action After;
     }
 
@@ -211,6 +212,7 @@ namespace Sharix
             {
                 var data = t.CustomApply();
                 if (!saved.ContainsKey("custom")) { saved["custom"] = new Saved { Id = "custom", Existed = true, Data = data }; Save(t.Id, saved); }
+                else if (t.CustomMerge != null) { saved["custom"].Data = t.CustomMerge(saved["custom"].Data, data); Save(t.Id, saved); }
             }
             if (t.After != null) t.After();
             Journal.Tweak(t, true, before); Log("ON   " + t.Id + "  " + t.Title);
@@ -344,8 +346,8 @@ namespace Sharix
             l.Add(new Tweak
             {
                 Id = "nvprofile", Group = fps, Title = "Профіль NVIDIA для CS2", Recommended = true,
-                Text = "Відеокарта не скидає частоти в грі, кеш шейдерів без ліміту. Зникає після чистого встановлення драйвера.",
-                Available = Nv.Available, CustomState = Nv.IsOn, CustomApply = Nv.On, CustomUndo = Nv.Undo
+                Text = "Відеокарта не скидає частоти в грі, фільтрація текстур на швидкість, без Ansel і вертикальної синхронізації, кеш шейдерів без ліміту. CUDA - Force P2 State вимкнено: це для програм на CUDA поруч із грою, сам по собі FPS не додає. Зникає після чистого встановлення драйвера.",
+                Available = Nv.Available, CustomState = Nv.IsOn, CustomApply = Nv.On, CustomUndo = Nv.Undo, CustomMerge = Nv.Merge
             });
             l.Add(T("throttle", fps, "Не сповільнювати процеси", "Вимикає Power Throttling: Windows не переводить програми в економний режим.", true, true, "",
                 D("HKLM", @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1, null)));

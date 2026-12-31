@@ -100,6 +100,7 @@ namespace Sharix
                 show(); p.Tag = show; var c = Card(box); c.Margin = new Thickness(0, 14, 0, 0); p.Children.Add(c); return p;
             }
 
+            await ClockPart(p);
             p.Children.Add(H("Що встановити"));
             Action<string, string, bool, Action<bool>> opt = (t, s, on, set) =>
             {
