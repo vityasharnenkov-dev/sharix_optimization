@@ -196,6 +196,7 @@ namespace Sharix
 
         public static void Apply(Tweak t)
         {
+            if (t.Title != null) Safety.Before(t.Title);
             var before = Journal.Values(t);
             var saved = Load(t.Id);
             var ops = t.Ops.Where(Applicable).ToList();
@@ -217,6 +218,7 @@ namespace Sharix
 
         public static void Undo(Tweak t)
         {
+            if (t.Title != null) Safety.Before(t.Title);
             var before = Journal.Values(t);
             var saved = Load(t.Id);
             foreach (var o in t.Ops.Where(Applicable))

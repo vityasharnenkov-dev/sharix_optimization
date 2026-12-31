@@ -122,7 +122,7 @@ namespace Sharix
         // a service becomes "manual": it no longer starts with Windows, but its program can still start it
         public static void SetAuto(AutoItem a, bool on)
         {
-            if (a.Task) { Engine.Run("schtasks.exe", "/change /tn \"" + a.Name + "\" /" + (on ? "enable" : "disable"), true); Journal.Add("Автозапуск", a.Title, on ? "увімкнено" : "вимкнено", 1, null); Engine.Log("autostart task " + a.Name + " " + on); return; }
+            Safety.Before("автозапуск " + a.Title); if (a.Task) { Engine.Run("schtasks.exe", "/change /tn \"" + a.Name + "\" /" + (on ? "enable" : "disable"), true); Journal.Add("Автозапуск", a.Title, on ? "увімкнено" : "вимкнено", 1, null); Engine.Log("autostart task " + a.Name + " " + on); return; }
             var t = new Tweak { Id = "auto:" + a.Name, Title = a.Title, ExactUndo = true }; t.Ops.Add(new Op { Hive = "HKLM", Path = Svc + a.Name, Name = "Start", Kind = RegistryValueKind.DWord, Value = 3, Default = 2 });
             if (on) Engine.Undo(t); else Engine.Apply(t);
         }
@@ -170,7 +170,7 @@ namespace Sharix
         }
         public static void Fix(string f)
         {
-            if (f == "vbs") Engine.Apply(Vbs(false)); else if (f == "hvci") Engine.Apply(Vbs(true)); else if (f == "block") Engine.Apply(Blocklist());
+            Safety.Before("виправлення для FACEIT"); if (f == "vbs") Engine.Apply(Vbs(false)); else if (f == "hvci") Engine.Apply(Vbs(true)); else if (f == "block") Engine.Apply(Blocklist());
             else if (f == "sign") { Engine.Run("bcdedit.exe", "/set {current} testsigning off", true); Engine.Run("bcdedit.exe", "/set {current} nointegritychecks off", true); Engine.Log("testsigning off"); }
             else if (f == "service") foreach (var s in new[] { "FACEIT", "FACEITService" }) if (Engine.Same(Engine.Read("HKLM", Svc + s, "Start"), 4)) Engine.Run("sc.exe", "config " + s + " start= " + (s == "FACEIT" ? "system" : "demand"), true);
         }
@@ -202,7 +202,7 @@ namespace Sharix
             bs.Children.Add(Btn("Прибрати старі компоненти оновлень", false, async () =>
             {
                 if (MessageBox.Show(this, "Windows видалить замінені версії своїх компонентів. Це триває від 2 до 20 хвилин. Програму в цей час не закривай. Продовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-                Installing = true; try { await Work("Windows прибирає старі компоненти, зачекай…", () => { Engine.Run("Dism.exe", "/Online /Cleanup-Image /StartComponentCleanup /Quiet /NoRestart", true); Engine.Log("component cleanup"); }, "Старі компоненти прибрано."); } finally { Installing = false; }
+                Installing = true; try { await Work("Windows прибирає старі компоненти, зачекай…", () => { Safety.Before("очищення компонентів Windows"); Engine.Run("Dism.exe", "/Online /Cleanup-Image /StartComponentCleanup /Quiet /NoRestart", true); Engine.Log("component cleanup"); }, "Старі компоненти прибрано."); } finally { Installing = false; }
             })); p.Children.Add(bs); return p;
         }
 

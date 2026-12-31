@@ -1,4 +1,4 @@
-// Process manager and power plans.
+﻿// Process manager and power plans.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -75,19 +75,19 @@ namespace Sharix
         public static string Name(string id) { var g = new Guid(id); int n = 1024; var b = new StringBuilder(512); return PowerReadFriendlyName(IntPtr.Zero, ref g, IntPtr.Zero, IntPtr.Zero, b, ref n) == 0 && b.Length > 0 ? b.ToString() : id; }
         public static List<Plan> List() { var a = Power.Active(); return Regex.Matches(Engine.Run("powercfg.exe", "/list", false), Guid1).Cast<Match>().Select(m => m.Value.ToLowerInvariant()).Distinct().Select(i => new Plan { Id = i, Name = Name(i), Active = i == a, BuiltIn = Standard.Contains(i) }).ToList(); }
         public static int? Get(string id, Setting s) { var k = s.Key.Split(' '); Guid g = new Guid(id), a = new Guid(k[0]), b = new Guid(k[1]); int v; return PowerReadACValueIndex(IntPtr.Zero, ref g, ref a, ref b, out v) == 0 ? v : (int?)null; }
-        public static void Set(string id, Setting s, int v) { Engine.Run("powercfg.exe", "/setacvalueindex " + id + " " + s.Key + " " + v, true); if (Power.Active() == id) Engine.Run("powercfg.exe", "/setactive " + id, true); }
+        public static void Set(string id, Setting s, int v) { Safety.Before("план живлення"); Engine.Run("powercfg.exe", "/setacvalueindex " + id + " " + s.Key + " " + v, true); if (Power.Active() == id) Engine.Run("powercfg.exe", "/setactive " + id, true); }
         static string Safe(string name) { name = Regex.Replace(name ?? "", "[\"\\r\\n]", "").Trim(); if (name == "" || name.Length > 60) throw new Exception("введи назву до 60 символів"); return name; }
         public static string Create(string name, string from)
         {
-            name = Safe(name); var id = Guid.NewGuid().ToString(); Engine.Run("powercfg.exe", "/duplicatescheme " + from + " " + id, true); Engine.Run("powercfg.exe", "/changename " + id + " \"" + name + "\"", true); return id;
+            name = Safe(name); Safety.Before("план живлення"); var id = Guid.NewGuid().ToString(); Engine.Run("powercfg.exe", "/duplicatescheme " + from + " " + id, true); Engine.Run("powercfg.exe", "/changename " + id + " \"" + name + "\"", true); return id;
         }
-        public static void Rename(string id, string name) { Engine.Run("powercfg.exe", "/changename " + id + " \"" + Safe(name) + "\"", true); }
-        public static string Import(string file) { var id = Guid.NewGuid().ToString(); Engine.Run("powercfg.exe", "/import \"" + file + "\" " + id, true); return id; }
+        public static void Rename(string id, string name) { Safety.Before("план живлення"); Engine.Run("powercfg.exe", "/changename " + id + " \"" + Safe(name) + "\"", true); }
+        public static string Import(string file) { Safety.Before("план живлення"); var id = Guid.NewGuid().ToString(); Engine.Run("powercfg.exe", "/import \"" + file + "\" " + id, true); return id; }
         public static void Export(string id, string file) { if (File.Exists(file)) File.Delete(file); Engine.Run("powercfg.exe", "/export \"" + file + "\" " + id, true); }
         // a copy is kept, so a deleted plan can be imported again
         public static string Delete(Plan p)
         {
-            if (Power.Active() == p.Id) throw new Exception("спершу ввімкни інший план"); Directory.CreateDirectory(Apps.BackupDir); var f = Path.Combine(Apps.BackupDir, Regex.Replace(p.Name, @"[^\w\- ]", "_") + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".pow"); Export(p.Id, f); Engine.Run("powercfg.exe", "/delete " + p.Id, true); return f;
+            if (Power.Active() == p.Id) throw new Exception("спершу ввімкни інший план"); Safety.Before("видалення плану живлення"); Directory.CreateDirectory(Apps.BackupDir); var f = Path.Combine(Apps.BackupDir, Regex.Replace(p.Name, @"[^\w\- ]", "_") + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".pow"); Export(p.Id, f); Engine.Run("powercfg.exe", "/delete " + p.Id, true); return f;
         }
     }
 
@@ -134,7 +134,7 @@ namespace Sharix
             foreach (var x in l)
             {
                 var a = x; var two = Two(a.Name, a.Active ? "Працює зараз" : a.BuiltIn ? "Стандартний план Windows" : "Свій план"); two.Margin = new Thickness(0, 0, 16, 0); var r = new StackPanel { Orientation = Orientation.Horizontal }; Action<Button> put = b => { b.Margin = new Thickness(8, 0, 0, 0); r.Children.Add(b); };
-                if (!a.Active) put(Btn("Увімкнути", false, async () => { var old = l.FirstOrDefault(y => y.Active); bool ok = await Work("Вмикаю…", () => { Engine.Run("powercfg.exe", "/setactive " + a.Id, true); Journal.Add("Живлення", "План живлення", (old == null ? "?" : old.Name) + " → " + a.Name, 2, null); }, ""); await Go("Живлення"); if (ok) Say("Працює план «" + a.Name + "»."); }));
+                if (!a.Active) put(Btn("Увімкнути", false, async () => { var old = l.FirstOrDefault(y => y.Active); bool ok = await Work("Вмикаю…", () => { Safety.Before("план живлення"); Engine.Run("powercfg.exe", "/setactive " + a.Id, true); Journal.Add("Живлення", "План живлення", (old == null ? "?" : old.Name) + " → " + a.Name, 2, null); }, ""); await Go("Живлення"); if (ok) Say("Працює план «" + a.Name + "»."); }));
                 put(Btn(editPlan == a.Id ? "Сховати" : "Налаштувати", false, async () => { editPlan = editPlan == a.Id ? null : a.Id; await Go("Живлення"); }));
                 put(Btn("Зберегти у файл", false, async () => { var d = new SaveFileDialog { Filter = "План живлення (*.pow)|*.pow", FileName = Regex.Replace(a.Name, @"[^\w\- ]", "_") + ".pow" }; if (d.ShowDialog(this) == true) await Work("Зберігаю…", () => Plans.Export(a.Id, d.FileName), "План збережено: " + d.FileName); }));
                 if (!a.Active && !a.BuiltIn) put(Btn("Видалити", false, async () =>
@@ -157,7 +157,7 @@ namespace Sharix
             p.Children.Add(H("Додати план")); var line = new WrapPanel(); var name = new TextBox { Width = 280, Text = "Мій план", Margin = new Thickness(0, 0, 10, 0) }; System.Windows.Automation.AutomationProperties.SetName(name, "Назва нового плану"); line.Children.Add(name); var act = l.FirstOrDefault(x => x.Active);
             var cr = Btn("Створити з поточного", true, async () => { string id = null; if (act != null && await Work("Створюю…", () => { id = Plans.Create(name.Text, act.Id); Journal.Add("Живлення", "План створено", name.Text, 0, null); }, "")) { editPlan = id; await Go("Живлення"); Say("План створено. Налаштуй його й увімкни."); } }); cr.Margin = new Thickness(0, 0, 10, 0); line.Children.Add(cr);
             var im = Btn("Додати з файлу .pow", false, async () => { var d = new OpenFileDialog { Filter = "План живлення (*.pow)|*.pow" }; if (d.ShowDialog(this) != true) return; string id = null; if (await Work("Додаю…", () => { id = Plans.Import(d.FileName); Journal.Add("Живлення", "План додано з файлу", Plans.Name(id), 0, null); }, "")) { editPlan = id; await Go("Живлення"); Say("План додано: " + Plans.Name(id) + "."); } }); im.Margin = new Thickness(0, 0, 10, 0); line.Children.Add(im);
-            if (l.All(x => x.Id != Power.Pack && x.Id != Power.Own)) line.Children.Add(Btn("Ігровий план Sharix", false, async () => { if (await Work("Створюю…", () => Power.On(), "")) { await Go("Живлення"); Say("Ігровий план створено й увімкнено."); } })); p.Children.Add(line); return p;
+            if (l.All(x => x.Id != Power.Pack && x.Id != Power.Own)) line.Children.Add(Btn("Ігровий план Sharix", false, async () => { if (await Work("Створюю…", () => { Safety.Before("план живлення"); Power.On(); }, "")) { await Go("Живлення"); Say("Ігровий план створено й увімкнено."); } })); p.Children.Add(line); return p;
         }
     }
 }

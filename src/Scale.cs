@@ -55,7 +55,7 @@ namespace Sharix
             finally { foreach (var p in mem) Marshal.FreeHGlobal(p); }
         }
         public static List<Screen> Read() { return Visit(null, 0); }
-        public static void Set(int mode) { int old = Read().Select(s => s.Scaling).FirstOrDefault(); Visit(mode, 2); if (old != mode) Journal.Add("Ігри", "Масштабування екрана", Name(old) + " → " + Name(mode), 1, null); Engine.Log("scaling " + old + " -> " + mode); }
+        public static void Set(int mode) { Safety.Before("масштабування екрана"); int old = Read().Select(s => s.Scaling).FirstOrDefault(); Visit(mode, 2); if (old != mode) Journal.Add("Ігри", "Масштабування екрана", Name(old) + " → " + Name(mode), 1, null); Engine.Log("scaling " + old + " -> " + mode); }
         public static string Name(int s)
         {
             switch (s)
@@ -98,6 +98,7 @@ namespace Sharix
         }
         public static void SaveMode(int w, int h)
         {
+            Safety.Before("роздільність CS2");
             var f = VideoFile(); var t = File.ReadAllText(f); int hz = MaxHz(w, h); if (hz == 0) throw new Exception("монітор не має режиму " + w + "x" + h + ". Додай його в панелі NVIDIA"); var n = WithMode(t, w, h, hz); if (!File.Exists(f + ".sharix.bak")) File.Copy(f, f + ".sharix.bak");
             File.WriteAllText(f, n, new UTF8Encoding(false)); Journal.Add("Ігри", "Режим екрана CS2", Value(t, "defaultres") + "x" + Value(t, "defaultresheight") + (Value(t, "fullscreen") == "1" ? "" : " у вікні") + " → " + w + "x" + h + ", " + hz + " Гц, на весь екран", 2, null); Engine.Log("CS2 mode " + w + "x" + h + " " + hz + " Hz fullscreen");
         }

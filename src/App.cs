@@ -46,7 +46,7 @@ namespace Sharix
             Title = "Sharix Optimization"; Width = 1320; Height = 860; MinWidth = 1080; MinHeight = 600;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Shell.xaml")) root = (Grid)XamlReader.Load(s);
-            Content = root; Background = root.Background;
+            SafetySetup(); Content = root; Background = root.Background;
             page = (ContentControl)root.FindName("Page"); status = (TextBlock)root.FindName("Status"); reboot = (Button)root.FindName("Reboot");
             reboot.Click += (a, b) =>
             {
@@ -244,8 +244,8 @@ namespace Sharix
                 {
                     if (MessageBox.Show(this, "Буде ввімкнено:\n\n• " + string.Join("\n• ", todo.Select(t => t.Title)) + "\n\nСтарі значення збережуться. Продовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                     var bad = new List<string>();
-                    await Work("Застосовую…", () => { foreach (var t in todo) try { Engine.Apply(t); } catch (Exception e) { bad.Add(t.Title + " (" + e.Message + ")"); Engine.Log("ERROR " + t.Id + " " + e); } }, "");
-                    if (todo.Any(t => t.Reboot)) NeedReboot();
+                    bool ran = await Work("Застосовую…", () => { using (Safety.Once("оптимізація")) foreach (var t in todo) try { Engine.Apply(t); } catch (Exception e) { bad.Add(t.Title + " (" + e.Message + ")"); Engine.Log("ERROR " + t.Id + " " + e); } }, "");
+                    if (!ran) return; if (todo.Any(t => t.Reboot)) NeedReboot();
                     await Go("Огляд");
                     Say(bad.Count == 0 ? "Готово. Частина змін запрацює після перезавантаження." : "Не вдалося: " + string.Join("; ", bad));
                 });
@@ -363,7 +363,7 @@ namespace Sharix
             save = Btn("Зберегти", true, async () =>
             {
                 var ch = devs.Where(d => d.Changed).ToList();
-                if (await Work("Записую…", () => { foreach (var d in ch) Engine.Apply(d.ToTweak()); }, "Збережено. Запрацює після перезавантаження.")) NeedReboot();
+                if (await Work("Записую…", () => { using (Safety.Once("прив'язка пристроїв")) foreach (var d in ch) Engine.Apply(d.ToTweak()); }, "Збережено. Запрацює після перезавантаження.")) NeedReboot();
                 await Go("Пристрої");
             });
             var auto = Btn("Швидка розкладка", false, () =>
@@ -382,7 +382,7 @@ namespace Sharix
             });
             var undo = Btn("Повернути як було", false, async () =>
             {
-                if (await Work("Повертаю…", () => { foreach (var d in devs) { var t = d.ToTweak(); if (Engine.HasBackup(t.Id)) Engine.Undo(t); } }, "Повернуто початкові налаштування. Запрацює після перезавантаження.")) NeedReboot();
+                if (await Work("Повертаю…", () => { using (Safety.Once("прив'язка пристроїв")) foreach (var d in devs) { var t = d.ToTweak(); if (Engine.HasBackup(t.Id)) Engine.Undo(t); } }, "Повернуто початкові налаштування. Запрацює після перезавантаження.")) NeedReboot();
                 await Go("Пристрої");
             });
             undo.IsEnabled = devs.Any(d => Engine.HasBackup(d.ToTweak().Id));
@@ -520,7 +520,7 @@ namespace Sharix
         }
         static void SetEntry(Entry e, bool on)
         {
-            var b = new byte[12]; b[0] = (byte)(on ? 2 : 3);
+            Safety.Before("автозапуск " + e.Name); var b = new byte[12]; b[0] = (byte)(on ? 2 : 3);
             if (!on) BitConverter.GetBytes(DateTime.Now.ToFileTime()).CopyTo(b, 4);
             using (var r = RegistryKey.OpenBaseKey(e.Hive == "HKCU" ? RegistryHive.CurrentUser : RegistryHive.LocalMachine, RegistryView.Registry64))
             using (var k = r.CreateSubKey(e.Key)) k.SetValue(e.Name, b, RegistryValueKind.Binary);
@@ -638,7 +638,7 @@ namespace Sharix
         // checks backup / apply / undo on a private test key only, then lists the real state read-only
         static int SelfTest(string file)
         {
-            Journal.Off = true; var o = new StringBuilder(); int bad = 0;
+            Journal.Off = true; Safety.Off = true; var o = new StringBuilder(); int bad = 0;
             Action<string, bool> ck = (n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; };
             const string T = @"Software\SharixSelfTest"; string store = Engine.Store; Engine.Store = @"SOFTWARE\SharixOptimization\SelfTest";
             try
@@ -698,7 +698,7 @@ namespace Sharix
                 try { TimerTask.On(); System.Threading.Thread.Sleep(1500); ck("timer task created", TimerTask.IsOn()); ck("timer process runs", Process.GetProcessesByName("SharixTimer").Length == 1); }
                 finally { TimerTask.Undo(null); TimerTask.PackTask = pack; TimerTask.OwnTask = own; }
                 System.Threading.Thread.Sleep(500); ck("timer process stopped", Process.GetProcessesByName("SharixTimer").Length == 0);
-                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
+                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Точки відновлення", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
                 var list = Catalog.Build(); ck("unique ids", list.Select(x => x.Id).Distinct().Count() == list.Count);
             }
             catch (Exception e) { ck("exception: " + e, false); }

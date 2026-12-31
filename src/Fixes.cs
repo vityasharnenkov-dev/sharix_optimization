@@ -40,7 +40,6 @@ namespace Sharix
         {
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows), loc = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData); const string a = "Windows", b = "Мережа", c = "Пристрої", d = "Ігри";
             return new List<Fix> {
-                new Fix { Group = a, Title = "Створити точку відновлення", Text = "Зроби перед великими змінами, щоб можна було повернути Windows назад", Busy = "Створюю точку відновлення…", Act = () => Ps("Enable-ComputerRestore -Drive '" + win.Substring(0, 3) + "'; Checkpoint-Computer -Description 'Sharix Optimization' -RestorePointType MODIFY_SETTINGS -WarningAction Stop") },
                 new Fix { Group = a, Title = "Відновити образ Windows (DISM)", Text = "Завантажує пошкоджені компоненти з Microsoft. Від 5 до 30 хвилин. Запускай перед перевіркою SFC", Long = true, Busy = "DISM відновлює образ Windows, це надовго…", Act = () => Engine.Run("Dism.exe", "/Online /Cleanup-Image /RestoreHealth /Quiet /NoRestart", true) },
                 new Fix { Group = a, Title = "Перевірити системні файли (SFC)", Text = "Знаходить і замінює пошкоджені файли Windows. Від 3 до 15 хвилин", Long = true, Busy = "SFC перевіряє системні файли, це надовго…", Act = () => Engine.Run("sfc.exe", "/scannow", true) },
                 new Fix { Group = a, Title = "Перевірити диск", Text = "Шукає помилки файлової системи без перезавантаження", Long = true, Busy = "Перевіряю диск…", Act = () => Engine.Run("chkdsk.exe", win.Substring(0, 2) + " /scan", true) },
@@ -119,10 +118,10 @@ namespace Sharix
         static void Closed(GameDef g) { if (g.Exe != null && Process.GetProcessesByName(Path.GetFileNameWithoutExtension(g.Exe)).Length > 0) throw new Exception("спершу закрий гру " + g.Name); }
         public static void Set(GameDef g, int level)
         {
-            Closed(g); Encoding e; var t = Load(g.Config, out e); var d = new List<string>(); var n = Edit(g, t, level, d); if (d.Count == 0) return; if (!File.Exists(g.Config + Bak)) File.Copy(g.Config, g.Config + Bak); File.WriteAllText(g.Config, n, e);
+            Closed(g); Safety.Before("профіль " + g.Name); Encoding e; var t = Load(g.Config, out e); var d = new List<string>(); var n = Edit(g, t, level, d); if (d.Count == 0) return; if (!File.Exists(g.Config + Bak)) File.Copy(g.Config, g.Config + Bak); File.WriteAllText(g.Config, n, e);
             Engine.Log("game profile " + g.Name + " " + Levels[level]); Journal.Add("Профілі", g.Name + ": " + Levels[level], string.Join("; ", d.Take(8)) + (d.Count > 8 ? " та ще " + (d.Count - 8) : ""), 2, null);
         }
-        public static void Undo(GameDef g) { Closed(g); File.Copy(g.Config + Bak, g.Config, true); File.Delete(g.Config + Bak); Journal.Add("Профілі", g.Name + ": повернуто початкові налаштування", null, 2, null); }
+        public static void Undo(GameDef g) { Closed(g); Safety.Before("профіль " + g.Name); File.Copy(g.Config + Bak, g.Config, true); File.Delete(g.Config + Bak); Journal.Add("Профілі", g.Name + ": повернуто початкові налаштування", null, 2, null); }
         // how Windows starts the game: high priority and the fast video card
         public static Tweak Launch(GameDef g)
         {
@@ -172,6 +171,7 @@ namespace Sharix
         async Task<UIElement> RepairPage()
         {
             var p = Head("Виправлення", "Лагодить типові проблеми Windows. Запускай лише те, що справді зламалось."); var log = await Task.Run(() => Journal.Read());
+            await PointsPart(p);
             foreach (var g in Fixes.All().GroupBy(x => x.Group))
             {
                 p.Children.Add(H(g.Key));
@@ -181,7 +181,7 @@ namespace Sharix
                     p.Children.Add(Row(null, two, Btn("Запустити", false, async () =>
                     {
                         if ((f.Warn != null || f.Long) && MessageBox.Show(this, f.Title + "\n\n" + (f.Warn ?? f.Text + ". Не закривай програму, поки не закінчиться.") + "\n\nПродовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-                        Installing = true; bool ok; try { ok = await Work(f.Busy, () => { Engine.Log("repair " + f.Title); f.Act(); Journal.Add("Виправлення", f.Title, "виконано", 0, null); }, ""); } finally { Installing = false; }
+                        Installing = true; bool ok; try { ok = await Work(f.Busy, () => { Safety.Before(f.Title); Engine.Log("repair " + f.Title); f.Act(); Journal.Add("Виправлення", f.Title, "виконано", 0, null); }, ""); } finally { Installing = false; }
                         if (ok) { if (f.Reboot) NeedReboot(); await Go("Виправлення"); Say(f.Title + ": готово." + (f.Reboot ? " Перезавантаж ПК." : "")); }
                     })));
                 }
@@ -223,7 +223,7 @@ namespace Sharix
         async Task AddRes(uint display, int w, int h, double hz)
         {
             if (MessageBox.Show(this, "Додати режим " + w + "x" + h + ", " + hz.ToString("0") + " Гц?\n\nЕкран на кілька секунд згасне. Якщо картинки не буде, нічого не натискай: за 15 секунд усе повернеться.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-            bool tried = false; if (!await Work("Пробую режим…", () => { var c = CustomRes.Make(display, w, h, hz); CustomRes.Try(display, c); tried = true; }, "")) return;
+            bool tried = false; if (!await Work("Пробую режим…", () => { Safety.Before("нова роздільність"); var c = CustomRes.Make(display, w, h, hz); CustomRes.Try(display, c); tried = true; }, "")) return;
             bool keep = false; try { keep = Keep(w + "x" + h); } catch (Exception e) { Engine.Log("keep: " + e.Message); }
             if (keep) await Work("Зберігаю…", () => { CustomRes.Save(display); Journal.Add("Ігри", "Додано роздільність", w + "x" + h + " " + hz.ToString("0") + " Гц", 0, null); }, "");
             if (tried) await Work("Повертаю звичайний режим…", () => CustomRes.Revert(display), "");
@@ -247,7 +247,7 @@ namespace Sharix
             }));
             var t = Two("Інша роздільність", "Якщо монітор уже має цей режим, він одразу ввімкнеться в CS2. Якщо ні, програма створить його в драйвері NVIDIA."); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, line));
             if (cs2) { var chips = new WrapPanel { MaxWidth = 560 }; foreach (var x in modes.Where(m => m[0] >= 1024 && !(m[0] == 1280 && m[1] == 960) && !(m[0] == 1440 && m[1] == 1080) && !(m[0] == 1920 && m[1] == 1080))) { var m = x; var b = new RadioButton { Content = m[0] + "x" + m[1], Style = (Style)root.FindResource("Chip"), GroupName = "moreres", Margin = new Thickness(0, 0, 0, 5) }; b.Click += async (s, e) => await use(m[0], m[1]); chips.Children.Add(b); } var ct = Two("Усі режими монітора", "Натисни, щоб увімкнути в CS2"); ct.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, ct, chips)); }
-            foreach (var x in own ?? new List<CustomRes.Item>()) { var i = x; var two = Two("Додано: " + i.W + "x" + i.H, i.Hz.ToString("0") + " Гц, створено в драйвері NVIDIA"); two.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, two, Btn("Видалити", false, async () => { if (MessageBox.Show(this, "Видалити режим " + i.W + "x" + i.H + "?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; bool ok = await Work("Видаляю…", () => { CustomRes.Delete(sc[0].Id, i); Journal.Add("Ігри", "Видалено роздільність", i.W + "x" + i.H, 0, null); }, ""); await Go("Ігри"); if (ok) Say("Режим видалено."); }))); }
+            foreach (var x in own ?? new List<CustomRes.Item>()) { var i = x; var two = Two("Додано: " + i.W + "x" + i.H, i.Hz.ToString("0") + " Гц, створено в драйвері NVIDIA"); two.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, two, Btn("Видалити", false, async () => { if (MessageBox.Show(this, "Видалити режим " + i.W + "x" + i.H + "?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; bool ok = await Work("Видаляю…", () => { Safety.Before("видалення роздільності"); CustomRes.Delete(sc[0].Id, i); Journal.Add("Ігри", "Видалено роздільність", i.W + "x" + i.H, 0, null); }, ""); await Go("Ігри"); if (ok) Say("Режим видалено."); }))); }
         }
     }
 
@@ -278,7 +278,7 @@ namespace Sharix
             // resolutions: calculation and list only, the screen is not touched
             var ms = Scale.Modes(); ck("monitor modes", ms.Count > 3 && ms.Any(m => m[0] == 1920 && m[1] == 1080)); o.AppendLine("     modes " + string.Join(" ", ms.Select(m => m[0] + "x" + m[1])));
             if (Nv.Available()) { var sc = Scale.Read()[0]; var c = CustomRes.Make(sc.Id, 1568, 1080, sc.Hz); ck("custom timing calculated", BitConverter.ToUInt16(c, 44) == 1568 && BitConverter.ToUInt16(c, 44 + 12) == 1080 && Math.Abs(BitConverter.ToUInt32(c, 84) / 1000.0 - sc.Hz) < 2); o.AppendLine("     timing total " + BitConverter.ToUInt16(c, 52) + "x" + BitConverter.ToUInt16(c, 64) + " clock " + BitConverter.ToUInt32(c, 72) + " rr " + BitConverter.ToUInt32(c, 84) + "; custom modes " + CustomRes.List(sc.Id).Count); }
-            ck("repair list", Fixes.All().Count == 18 && Fixes.All().All(x => x.Act != null));
+            ck("repair list", Fixes.All().Count == 17 && Fixes.All().All(x => x.Act != null));
         }
     }
 }

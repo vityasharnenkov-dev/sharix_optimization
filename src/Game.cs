@@ -171,6 +171,7 @@ namespace Sharix
         public static void SaveCap(int cap) { Save(t => WithCap(t, cap), "fps_max " + cap); }
         static void Save(Func<string, string> edit, string note)
         {
+            Safety.Before("CS2 " + note);
             var f = Autoexec(); var old = File.Exists(f) ? File.ReadAllText(f) : "";
             if (old != "" && !File.Exists(f + ".sharix.bak")) File.Copy(f, f + ".sharix.bak");
             File.WriteAllText(f, edit(old), new UTF8Encoding(false));

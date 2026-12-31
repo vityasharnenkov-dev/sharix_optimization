@@ -59,7 +59,7 @@ namespace Sharix
             return o.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split('|')).Where(x => x.Length == 3 && Regex.IsMatch(x[2], @"^[\w.\-~]+$"))
                 .Select(x => new AppItem { Name = x[0], Version = x[1], Publisher = "Microsoft Store", Package = x[2] }).OrderBy(a => a.Name).ToList();
         }
-        public static void RemoveStore(AppItem a) { Engine.Run(@"WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -Command \"Remove-AppxPackage -Package '" + a.Package + "' -ErrorAction Stop\"", true); Journal.Add("Програми", a.Name, "видалено", 0, null); Engine.Log("removed store app " + a.Package); }
+        public static void RemoveStore(AppItem a) { Safety.Before("видалення " + a.Name); Engine.Run(@"WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -Command \"Remove-AppxPackage -Package '" + a.Package + "' -ErrorAction Stop\"", true); Journal.Add("Програми", a.Name, "видалено", 0, null); Engine.Log("removed store app " + a.Package); }
 
         // ---- the uninstaller command: { program, arguments }
         public static string[] Split(string cmd)
@@ -74,7 +74,7 @@ namespace Sharix
         public static bool Start(AppItem a)
         {
             var c = Split(a.Command); if (c == null || (Path.IsPathRooted(c[0]) && !File.Exists(c[0]))) return false;
-            Engine.Log("uninstall " + a.Name + ": " + a.Command); Process.Start(new ProcessStartInfo(c[0], c[1]) { UseShellExecute = true }); return true;
+            Safety.Before("видалення " + a.Name); Engine.Log("uninstall " + a.Name + ": " + a.Command); Process.Start(new ProcessStartInfo(c[0], c[1]) { UseShellExecute = true }); return true;
         }
 
         // ---- leftovers
@@ -148,7 +148,7 @@ namespace Sharix
         // returns what could not be removed; registry goes to a .reg backup first, files go to the Recycle Bin
         public static List<string> Remove(AppItem a, List<Left> items, bool recycle)
         {
-            var bad = new List<string>(); var dir = Path.Combine(BackupDir, Regex.Replace(Clean(a.Name), @"[^\w\- ]", "_") + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss")); int n = 0;
+            Safety.Before("залишки " + a.Name); var bad = new List<string>(); var dir = Path.Combine(BackupDir, Regex.Replace(Clean(a.Name), @"[^\w\- ]", "_") + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss")); int n = 0;
             foreach (var x in items.OrderBy(i => i.Kind == "service" ? 0 : i.Kind == "task" ? 1 : i.Kind == "reg" ? 2 : 3))
                 try
                 {

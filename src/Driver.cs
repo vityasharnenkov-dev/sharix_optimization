@@ -169,6 +169,7 @@ namespace Sharix
             var work = Path.Combine(Dir, "work"); if (Directory.Exists(work)) Directory.Delete(work, true);
             try
             {
+                using (Safety.Once("встановлення драйвера NVIDIA")) {
                 say("Розпаковую потрібні частини…"); Unpack(package, work, c);
                 // settings that a new driver may reset
                 var pins = Dev.Scan().Where(d => d.Kind == "Відеокарта" || d.Kind == "Звук").ToList();
@@ -180,7 +181,7 @@ namespace Sharix
                 Engine.Log("driver install exit " + code + ", version now " + Installed());
                 Journal.Add("Драйвер", "Встановлення драйвера NVIDIA", "Було " + was + ", стало " + (Installed() ?? "немає"), 2, null);
                 if (code != 0 && code != 1) throw new Exception("інсталятор NVIDIA повернув код " + code + ". Зараз стоїть: " + (Installed() ?? "драйвера немає"));
-                if (tweaks) { say("Повертаю твіки…"); After(pins, hadP0); }
+                if (tweaks) { say("Повертаю твіки…"); After(pins, hadP0); } }
             }
             finally { try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch (Exception e) { Engine.Log("work folder: " + e.Message); } }
         }
@@ -221,7 +222,7 @@ namespace Sharix
         public static void On(int cores, IEnumerable<string> games)
         {
             if (!Possible || cores < 1 || cores >= Hw.Cores) throw new Exception("на цьому процесорі резерв не потрібен");
-            Off();
+            Safety.Before("резерв ядер"); Off();
             ulong mask = (1UL << (cores * Hw.PerCore)) - 1;
             using (var r = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = r.CreateSubKey(Reg))
             { k.SetValue("Background", mask.ToString()); k.SetValue("Games", games.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), RegistryValueKind.MultiString); }

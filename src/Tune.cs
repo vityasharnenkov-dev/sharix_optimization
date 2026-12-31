@@ -89,6 +89,10 @@ namespace Sharix
         }
         public static TuneResult Device(Dev d, string[] names, IEnumerable<int> cores, Func<bool> stop, Action<string> say)
         {
+            using (Safety.Once("автопідбір ядер")) return Device2(d, names, cores, stop, say);
+        }
+        static TuneResult Device2(Dev d, string[] names, IEnumerable<int> cores, Func<bool> stop, Action<string> say)
+        {
             int before = d.Core; SetMark(before + "|" + d.Id); bool quiet = Journal.Off; Journal.Off = true;
             try
             {
