@@ -191,7 +191,7 @@ namespace Sharix
             }
             finally { try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch (Exception e) { Engine.Log("work folder: " + e.Message); } }
         }
-        static void After(List<Dev> pins, bool hadP0)
+        public static void After(List<Dev> pins, bool hadP0)
         {
             Action<string, Action> step = (n, a) => { try { a(); } catch (Exception e) { Engine.Log("ERROR after driver, " + n + ": " + e.Message); } };
             foreach (var d in Dev.Scan())

@@ -76,6 +76,7 @@ namespace Sharix
         public static List<string> Uninstall(bool tweaks, bool data, Action<string> say)
         {
             var bad = new List<string>(); if (tweaks) { say("Створюю точку відновлення й повертаю налаштування Windows…"); Safety.Before("видалення програми"); bad = UndoAll(Settings + @"\Backup", true); }
+            if (Settings == @"SOFTWARE\SharixOptimization") try { SetupPc.Forget(); } catch (Exception e) { Engine.Log("driver setup: " + e.Message); }
             say("Прибираю програму…"); CloseOthers(); if (Engine.Store == @"SOFTWARE\SharixOptimization\Backup" && Settings == @"SOFTWARE\SharixOptimization") { try { Cores.Off(); } catch (Exception e) { Engine.Log("cores: " + e.Message); } if (tweaks || bad.Count == 0) try { if (TimerTask.Xml(TimerTask.OwnTask) != "" && tweaks) { Engine.Run("schtasks.exe", "/end /tn " + TimerTask.OwnTask, false); Engine.Run("schtasks.exe", "/delete /f /tn " + TimerTask.OwnTask, true); } } catch (Exception e) { Engine.Log("timer: " + e.Message); } }
             foreach (var l in new[] { Path.Combine(Menu, LinkName), Path.Combine(Desktop, LinkName) }) try { if (File.Exists(l)) File.Delete(l); } catch (Exception e) { Engine.Log("shortcut: " + e.Message); }
             bool timerStays = File.Exists(Path.Combine(Dir, "SharixTimer.exe")) && Process.GetProcessesByName("SharixTimer").Length > 0;

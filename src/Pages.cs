@@ -100,6 +100,7 @@ namespace Sharix
                 show(); p.Tag = show; var c = Card(box); c.Margin = new Thickness(0, 14, 0, 0); p.Children.Add(c); return p;
             }
 
+            await SetupPart(p);
             p.Children.Add(H("Що встановити"));
             Action<string, string, bool, Action<bool>> opt = (t, s, on, set) =>
             {
@@ -110,7 +111,7 @@ namespace Sharix
             opt("PhysX", "Потрібен деяким старим іграм", parts.PhysX, v => parts.PhysX = v);
             opt("NVIDIA App", "Оверлей, запис і фонові служби. Для FPS не потрібна", parts.App, v => parts.App = v);
             opt("Увімкнути твіки після встановлення", "Профіль CS2, MSI, прив'язка до ядра, без телеметрії, без заміни драйвера через Windows Update", drvTweaks, v => drvTweaks = v);
-            opt("Показати вікно інсталятора NVIDIA", "Якщо тихе встановлення не спрацювало", drvWindow, v => drvWindow = v);
+            OrdinaryPart(p, opt);
 
             p.Children.Add(H("Версії"));
             var line = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) }; var list = new StackPanel(); Func<Task> load = null;
@@ -122,7 +123,7 @@ namespace Sharix
             var pick = Btn("Вибрати файл…", false, async () =>
             {
                 var d = new OpenFileDialog { Filter = "Драйвер NVIDIA (*.exe)|*.exe" }; if (d.ShowDialog(this) != true) return;
-                await InstallDriver(Path.GetFileNameWithoutExtension(d.FileName), d.FileName, null);
+                await DriverStart(Path.GetFileNameWithoutExtension(d.FileName), d.FileName, null);
             });
             pick.Margin = new Thickness(14, 0, 0, 0); line.Children.Add(pick); p.Children.Add(line); p.Children.Add(list);
             Action<List<DrvItem>> fill = null;
@@ -136,7 +137,7 @@ namespace Sharix
                     {
                         var del = Btn("Видалити файл", false, async () => { if (await Work("Видаляю…", () => File.Delete(file), "Завантажений файл " + d.Version + " видалено.")) fill(items); }); del.Margin = new Thickness(0, 0, 10, 0); right.Children.Add(del);
                     }
-                    right.Children.Add(Btn(d.Version == ver ? "Перевстановити" : "Встановити", d == items[0], () => InstallDriver(d.Version, file, d)));
+                    right.Children.Add(Btn(d.Version == ver ? "Перевстановити" : "Встановити", d == items[0], () => DriverStart(d.Version, file, d)));
                     var two = Two(d.Version + (d == items[0] ? ", найновіший" : ""), d.Date + ", " + d.Size.Replace("GB", "ГБ").Replace("MB", "МБ") + (d.Version == ver ? ", стоїть зараз" : "") + (have ? ", завантажено" : "")); two.Margin = new Thickness(0); list.Children.Add(Row(null, two, right));
                 }
                 Cards(list);

@@ -118,6 +118,7 @@ namespace Sharix
             try { await Task.Run(() => Journal.Read()); if (await Task.Run(() => Tune.Recover())) { NeedReboot(); Say("Минулий автопідбір ядер перервався. Початкове ядро повернуто, перезавантаж ПК."); } }
             catch (Exception e) { Engine.Log("recover: " + e.Message); }
             try { await CoreRecover(); } catch (Exception e) { Engine.Log("core recover: " + e); }
+            try { await SetupRecover(); } catch (Exception e) { Engine.Log("driver setup recover: " + e); }
         }
         public IEnumerable<string> PageNames { get { return pages.Keys; } }
 
@@ -600,6 +601,7 @@ namespace Sharix
         [STAThread]
         public static int Main(string[] a)
         {
+            if (a.Length == 1 && a[0] == "--driver-service") return SetupPc.Service();
             Hw.LoadCpu(); System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.Tls12; System.Net.ServicePointManager.DefaultConnectionLimit = 16; System.Net.ServicePointManager.Expect100Continue = false;
             if (Installer.Wanted(a) || a.Contains("--uninstall")) return Installer.Start(a);
             if (a.Length == 2 && a[0] == "--cs2bench") return Cs2Bench.Headless(a[1]);
@@ -637,6 +639,7 @@ namespace Sharix
             OnlineTest.Mock mock = null; if (name == "Рейтинг") { mock = new OnlineTest.Mock { Rows = OnlineTest.Fill, Nick1 = "Player1" }; Online.Url = mock.Url; Online.Key = "test"; Online.Store = Path.Combine(Path.GetTempPath(), "sharix-shot-session.bin"); await Task.Run(() => Online.SignIn(x => OnlineTest.Browser(mock, x, "code=good-code-1"), System.Threading.CancellationToken.None)); }
             if (name == "Історія") { w.ShowBench("Історія"); name = "Бенчмарк"; } else if (name == "Бенчмарк") w.ShowBench("Тест");
             if (name == "Стрес-тест") { CoreTest.File1 = Path.Combine(Path.GetTempPath(), "sharix-core-shot.json"); CoreTest.Save(CoreCheck.Demo()); } if (name == "Карта") { w.ShowNic(); name = "Мережа"; press = false; }
+            if (name == "Драйвер: стан") { w.SetupDemo(); name = "Драйвер"; }
             if (name == "Чіпсет") { w.ShowChipset(); name = "Драйвер"; await w.Go(name); await Task.Delay(9000); } else await w.Go(name); await Task.Delay(500); var pg = (ContentControl)((Grid)w.Content).FindName("Page"); var body = (StackPanel)pg.Content;
             Func<DependencyObject, Button> find = null; find = d => { if (d is Button) return (Button)d; for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) { var x = find(VisualTreeHelper.GetChild(d, i)); if (x != null) return x; } return null; };
             if (press) find(body).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); await Task.Delay(1000);

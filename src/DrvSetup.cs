@@ -3,7 +3,8 @@
 // Why a one-time SYSTEM service and not the Windows setup mode or Safe Mode:
 //  - A service that is missing, broken or crashes never stops Windows from reaching the sign-in screen. The setup mode (HKLM\SYSTEM\Setup, SetupType + CmdLine)
 //    makes the whole start-up wait for one program and has to be repaired from the recovery console when that program fails.
-//  - Safe Mode has no Windows Installer, changes the boot configuration (BitLocker asks for its key) and stays on until somebody switches it off.
+//    Microsoft offers it to nobody but its own Setup; whether device installation works inside it is not documented.
+//  - Safe Mode has no Windows Installer by default, needs a change of the boot configuration and stays on until somebody switches it off.
 //  - The boot configuration and HKLM\SYSTEM\Setup are never touched. Safe Mode does not start the service, so it is always a way out.
 // Order after the restart: the service switches itself off, only then looks at the driver. One attempt, no automatic second one.
 using System;
@@ -125,7 +126,7 @@ namespace Sharix
                 io.Tell(2, 8, 25, 1.5, "Прибираю старий драйвер"); Remove(io, WorkLimit);
                 Step(io, s, "встановлення нового драйвера"); io.Tell(3, 25, 88, 5, "Встановлюю драйвер " + s.Version);
                 int code = io.Run(Path.Combine(io.New, "setup.exe"), "-s -clean -noreboot", Left(io, InstallLimit, WorkLimit));
-                if (code == -1) throw new TimeoutException("інсталятор NVIDIA не закінчив вчасно");
+                if (code == -1) throw new System.TimeoutException("інсталятор NVIDIA не закінчив вчасно");
                 if (code != 0 && code != 1) throw new Exception("інсталятор NVIDIA повернув код " + code);
                 var now = io.Card(); if (now != s.Version) throw new Exception("після встановлення відеокарта працює на драйвері " + (now ?? "Windows") + ", а не " + s.Version);
                 if (s.Tweaks) { Step(io, s, "налаштування"); io.Tell(4, 88, 97, 0.5, "Повертаю налаштування"); try { io.Settings(s); } catch (Exception e) { io.Log("ERROR settings: " + e); } }
@@ -133,7 +134,7 @@ namespace Sharix
             }
             catch (Exception e)
             {
-                io.Log("ERROR " + e); s.Message = e.Message; bool late = e is TimeoutException;
+                io.Log("ERROR " + e); s.Message = e.Message; bool late = e is System.TimeoutException;
                 try { if (s.Old != null && io.HasOld) { io.Tell(4, 88, 97, 2, "Повертаю попередній драйвер " + s.Old); Back(io, s, Limit - 3); end = "restored"; } } catch (Exception x) { io.Log("ERROR going back: " + x); }
                 if (end == "failed" && late) end = "limit";
             }
@@ -145,17 +146,17 @@ namespace Sharix
         }
         static void Step(SetupIo io, SetupState s, string what) { s.Step = what; Save(io, s); io.Log(what); }
         static void Unsearch(SetupIo io, SetupState s) { if (!s.SearchSaved) return; io.Write(Search, "SearchOrderConfig", s.Search < 0 ? null : (object)s.Search); s.SearchSaved = false; }
-        static double Left(SetupIo io, double most, double until) { var m = Math.Min(most, until - io.Minutes); if (m <= 0) throw new TimeoutException("вийшов час"); return m; }
+        static double Left(SetupIo io, double most, double until) { var m = Math.Min(most, until - io.Minutes); if (m <= 0) throw new System.TimeoutException("вийшов час"); return m; }
         static void Remove(SetupIo io, double until)
         {
-            foreach (var i in io.Infs()) { int c = io.Run("pnputil.exe", "/delete-driver " + i + " /uninstall /force", Left(io, 4, until)); io.Log("remove " + i + ": " + c); if (c == -1) throw new TimeoutException("Windows не прибрала старий драйвер вчасно"); }
+            foreach (var i in io.Infs()) { int c = io.Run("pnputil.exe", "/delete-driver " + i + " /uninstall /force", Left(io, 4, until)); io.Log("remove " + i + ": " + c); if (c == -1) throw new System.TimeoutException("Windows не прибрала старий драйвер вчасно"); }
         }
         // the saved package of the previous driver. Windows prefers a newer driver, so the new one has to go first
         public static void Back(SetupIo io, SetupState s, double until)
         {
             if (!io.HasOld) throw new Exception("копії попереднього драйвера немає");
             Remove(io, until); int c = io.Run("pnputil.exe", "/add-driver \"" + Path.Combine(io.OldDir, "*.inf") + "\" /subdirs /install", Left(io, 8, until)); io.Log("put back: " + c);
-            if (c != 0 && c != 259 && c != 3010) throw new Exception("Windows повернула код " + c);
+            if (c != 0 && c != 259 && c != 3010 && c != 1641) throw new Exception("Windows повернула код " + c);
             var now = io.Card(); if (now != s.Old) throw new Exception("зараз стоїть " + (now ?? "базовий драйвер Windows") + ", а не " + s.Old);
         }
 
@@ -260,7 +261,7 @@ namespace Sharix
         // read from the .inf files: the output of pnputil is translated
         public static bool OurInf(string text)
         {
-            var c = Regex.Match(text, @"^\s*ClassGuid\s*=\s*""?(\{[0-9a-fA-F-]+\})", RegexOptions.Multiline); var p = Regex.Match(text, @"^\s*Provider\s*=\s*(%?)([^%\r\n;]+)", RegexOptions.Multiline); if (!c.Success || !p.Success) return false;
+            var c = Regex.Match(text, @"^\s*ClassGuid\s*=\s*""?(\{[0-9a-fA-F-]+\})", RegexOptions.Multiline | RegexOptions.IgnoreCase); var p = Regex.Match(text, @"^\s*Provider\s*=\s*(%?)([^%\r\n;]+)", RegexOptions.Multiline | RegexOptions.IgnoreCase); if (!c.Success || !p.Success) return false;
             var who = p.Groups[2].Value.Trim(); if (p.Groups[1].Value == "%") { var m = Regex.Match(text, @"^\s*" + Regex.Escape(who) + @"\s*=\s*""?([^""\r\n]*)", RegexOptions.Multiline | RegexOptions.IgnoreCase); who = m.Groups[1].Value; }
             if (who.Trim(' ', '"').IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) != 0) return false; var g = c.Groups[1].Value.ToLowerInvariant();
             return g == "{4d36e968-e325-11ce-bfc1-08002be10318}" || g == "{4d36e96c-e325-11ce-bfc1-08002be10318}" && text.IndexOf(@"HDAUDIO\", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -279,7 +280,7 @@ namespace Sharix
         // "617.14" from the display .inf of the unpacked package
         public static string VersionOf(string dir)
         {
-            foreach (var f in Directory.GetFiles(Path.Combine(dir, "Display.Driver"), "nv*.inf")) { var m = Regex.Match(File.ReadAllText(f), @"^\s*DriverVer\s*=\s*[\d/]+\s*,\s*([\d.]+)", RegexOptions.Multiline); if (m.Success) return Drv.Short(m.Groups[1].Value); }
+            foreach (var f in Directory.GetFiles(Path.Combine(dir, "Display.Driver"), "nv*.inf")) { var m = Regex.Match(File.ReadAllText(f), @"^\s*DriverVer\s*=\s*[\d/]+\s*,\s*([\d.]+)", RegexOptions.Multiline | RegexOptions.IgnoreCase); if (m.Success) return Drv.Short(m.Groups[1].Value); }
             return null;
         }
 
