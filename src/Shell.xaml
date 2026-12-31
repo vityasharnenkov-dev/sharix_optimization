@@ -130,6 +130,7 @@
     </ScrollViewer>
     <Border Grid.Row="2" Background="#0E0C0D" BorderBrush="#1E1A1B" BorderThickness="0,1,0,0" Padding="34,11">
       <DockPanel>
+        <Button x:Name="Renew" DockPanel.Dock="Right" Style="{StaticResource Primary}" Padding="12,5" Margin="10,0,0,0" Visibility="Collapsed"/>
         <Button x:Name="Reboot" DockPanel.Dock="Right" Style="{StaticResource Pill}" Content="Перезавантажити ПК" Padding="12,5" Visibility="Collapsed"/>
         <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
       </DockPanel>

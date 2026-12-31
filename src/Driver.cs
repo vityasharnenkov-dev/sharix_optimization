@@ -235,6 +235,8 @@ namespace Sharix
             TimerTask.Install("SharixCores.exe", Task, Key, true);
             Engine.Log("ON   cores: background " + cores);
         }
+        // same settings, newer helper program
+        public static void Renew(int cores) { var g = Games(); foreach (var p in Process.GetProcessesByName("SharixCores")) using (p) { p.Kill(); p.WaitForExit(3000); } CpuSets.Release(); TimerTask.Install("SharixCores.exe", Task, Key, true); Engine.Log("cores helper renewed, background " + cores + ", games " + g.Count); }
         public static void Off()
         {
             if (TimerTask.Xml(Task) != "") { Engine.Run("schtasks.exe", "/end /tn " + Task, false); Engine.Run("schtasks.exe", "/delete /f /tn " + Task, true); Engine.Log("OFF  cores"); }
