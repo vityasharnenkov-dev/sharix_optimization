@@ -698,6 +698,7 @@ namespace Sharix
                     ck("nvidia profile restored", Nv.Snapshot() == nv0 && Nv.IsOn() == was); o.AppendLine("     nv before: " + nv0 + " / after: " + Nv.Snapshot());
                 }
                 else o.AppendLine("     nvidia profile not available");
+                RatingsTest.Run(ck, o);
                 BenchTest.Math1(ck); DialogTest.Run(ck); Cs2BenchTest.Run(ck); ck("fps cap replaced", Cs2.WithCap("a\r\nfps_max \"0\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"", 330) == "a\r\nfps_max \"330\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"");
                 ck("fps cap added", Cs2.GetCap(Cs2.WithCap("echo hi", 300)) == 300); ck("commented cap ignored", Cs2.GetCap("// fps_max \"400\"") == -1);
                 string v0 = "\"setting.defaultres\"\t\t\"1440\"\n\"setting.defaultresheight\"\t\t\"1080\"\n\"setting.fullscreen\"\t\t\"0\"\n\"setting.coop_fullscreen\"\t\t\"1\"\n\"setting.aspectratiomode\"\t\t\"1\"\n\"setting.mat_vsync\"\t\t\"0\"", v1 = Scale.WithMode(v0, 1280, 960, 240);
