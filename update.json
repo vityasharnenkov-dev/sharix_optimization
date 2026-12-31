@@ -1,8 +1,8 @@
 {
-    "version":  "1.10.0",
-    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.10.0/Sharix%20Optimization.exe",
-    "sha256":  "B63D8B54FC0B5683FFB7E594BD2D77263AC7410499EF51552B3AD28B86E2F160",
-    "size":  1016320,
-    "notes":  "Миша і клавіатура: видно, чи порт USB іде прямо в процесор, чи через чіпсет, і налаштування виробника відкриваються однією кнопкою",
-    "signature":  "161ZA9k2QNp/B71xXK2qcGbdpx12oPsfEJFfPlJIYAKFYebWa2wjY0eYgPkdrSajQowlucwKfoDTJ4L6FXbGH66O4RFa8YrHhpXwMUL/3lJ39D+HEOtpyH7bExw4BkoSyY1rZXpS9CEoml6+RmRkeY2YEEpAcRnaw3pKL6h5OVyLOQG931I4wiYAMge3qvVadRCIXDG79tKvg1w0MpJ8ciqWpqu+jQrmYZESmk3nd2M0p7FM/F3p5w8w1RE91WYgQRo2fTxnhB2OHqpvcEmHS4ZUynaI/E7RU7LtVCJWJ8l9JbrgsbXDWC70IKY+Q8rA975+9SvhjrOs9cyZ5EUxIou8VKyk0p1nVnbutmfBOmg8d93Dq5YUVHwIEVfErzF/fIBNnmFPu5jpkTh/bcx4NG0U1HJyo/cNYlnDcb2cT9p5NimtyAVoeXNVzsAa029Xylw67tmALKIvcxgJXZJGVucST/s8PhBkkx13YOu6Fumko8s6mTUty7kxIk1O9dhO"
+    "version":  "1.11.0",
+    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.11.0/Sharix%20Optimization.exe",
+    "sha256":  "804A2433893D41118F361E2848736AC6020CDE061C83EA239A210401320DF406",
+    "size":  1106432,
+    "notes":  "Швидкий Alt+Tab у CS2, усі рекомендовані твіки одним списком зі скасуванням, фіксація частоти відеокарти NVIDIA з порівнянням у CS2, повніший профіль NVIDIA. Бенчмарк по повтору прибрано",
+    "signature":  "uoFDcv52sGzE9nwMndnS6UuptC5RownIKha3LUCSKOzYtXNxXDUXjN9EDyCz0I92KbavO9lGpQknkPtefa2KzEU6gtb180ghrougwHbPenL4enTmdF2jPMKCMYcglX2cOqwyiMbVCDKaA0z58pQrgLoyXEABPk4cHbd37L5TI39LAILSAwTWxbJhYzvaayi5LFpCqxeVdAD+1/7usgdtTRG6KRnzHqvJtbLpxZKYj34TzVdkmUBU4BaBQdMPa5PvQcT/NtWjU+F1W3/xXKmEgLoDas4vpoGzGA6bJjFgjGuUCIpBPa6PC2e9BPrnEyB9ifSp1/MrdrEaDdtvs4L6hN6AW7EQfuaGD9khTAw3c1qc/WhXhTFo8/2Yr5cD6Ew4VRkH4V6ISBKyzi2+Ioncsnzh3Iq3odZ+k0IhiSBq3cTpvGfTF5lBm3YeMWMZxg5dMTEZM5ArT5zCm6ayWRY87Jp1xiVQRYNaHdlRdGRXooiPPTJS4wKxqnWSqyvaRYal"
 }
