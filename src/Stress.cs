@@ -26,6 +26,9 @@ namespace Sharix
         public void Error(string s) { long n = Interlocked.Increment(ref Errors); if (n <= 200) { lock (Bad) if (!Bad.Contains(s) && Bad.Count < 30) Bad.Add(s); if (n <= 20) Engine.Log("STRESS ERROR " + Name + ": " + s); } if (n >= 5000) Stop = true; }
     }
 
+    // one hardware error from the Windows log; Curve means a core itself failed
+    public class WheaHit { public long Id; public int Event, Core = -1; public bool Curve; public DateTime At; public string Text; }
+
     public static unsafe class Stress
     {
         [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr VirtualAlloc(IntPtr a, UIntPtr n, int t, int p);
@@ -37,7 +40,7 @@ namespace Sharix
         [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MemStat m);
         [DllImport("kernel32.dll")] static extern int SetThreadExecutionState(uint f);
         [StructLayout(LayoutKind.Sequential)] struct MemStat { public int Len, Load; public ulong Total, Free, P1, P2, V1, V2, V3; }
-        static void Pin(int cpu) { SetThreadAffinityMask(GetCurrentThread(), new IntPtr(1L << cpu)); }
+        public static void Pin(int cpu) { SetThreadAffinityMask(GetCurrentThread(), new IntPtr(1L << cpu)); }
         public static long FreeRam() { var m = new MemStat { Len = Marshal.SizeOf(typeof(MemStat)) }; GlobalMemoryStatusEx(ref m); return (long)m.Free; }
 
         // ---------------------------------------------------------------- crash marker: tells after a reboot what was running
@@ -51,14 +54,18 @@ namespace Sharix
         public static void Do(Run1 r, Action<Run1> body)
         {
             Mark(r.Name); SetThreadExecutionState(0x80000003); bool quit = false; var from = DateTime.UtcNow;
-            var watch = new Thread(() => { var seen = new HashSet<long>(); while (!quit) { try { foreach (var e in Whea(from)) if (seen.Add(e.Key)) r.Error(e.Value); } catch (Exception) { } for (int i = 0; i < 30 && !quit; i++) Thread.Sleep(100); } }) { IsBackground = true }; watch.Start();
-            try { body(r); } catch (Exception e) { r.Fail = e; Engine.Log("STRESS " + r.Name + ": " + e); } finally { quit = true; watch.Join(3000); try { foreach (var e in Whea(from)) lock (r.Bad) if (!r.Bad.Contains(e.Value)) { r.Errors++; r.Bad.Add(e.Value); } } catch (Exception) { } SetThreadExecutionState(0x80000000); Unmark(); }
+            var watch = new Thread(() => { var seen = new HashSet<long>(); while (!quit) { try { foreach (var e in Whea(from)) if (seen.Add(e.Id)) r.Error(e.Text); } catch (Exception) { } for (int i = 0; i < 30 && !quit; i++) Thread.Sleep(100); } }) { IsBackground = true }; watch.Start();
+            try { body(r); } catch (Exception e) { r.Fail = e; Engine.Log("STRESS " + r.Name + ": " + e); } finally { quit = true; watch.Join(3000); try { foreach (var e in Whea(from)) lock (r.Bad) if (!r.Bad.Contains(e.Text)) { r.Errors++; r.Bad.Add(e.Text); } } catch (Exception) { } SetThreadExecutionState(0x80000000); Unmark(); }
         }
         // Windows records corrected and fatal hardware errors with the core that made them
-        static List<KeyValuePair<long, string>> Whea(DateTime utc)
+        public static List<WheaHit> Whea(DateTime utc)
         {
-            var l = new List<KeyValuePair<long, string>>(); var q = new EventLogQuery("System", PathType.LogName, "*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2 or Level=3) and TimeCreated[@SystemTime>='" + utc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) + "']]]");
-            using (var r = new EventLogReader(q)) for (var e = r.ReadEvent(); e != null; e = r.ReadEvent()) using (e) { var m = Regex.Match(e.ToXml(), @"Name='ApicId'>(\d+)<"); l.Add(new KeyValuePair<long, string>(e.RecordId ?? 0, "Апаратна помилка WHEA " + e.Id + (m.Success ? ", ядро " + int.Parse(m.Groups[1].Value) / Hw.PerCore : ""))); }
+            var l = new List<WheaHit>(); var q = new EventLogQuery("System", PathType.LogName, "*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2 or Level=3) and TimeCreated[@SystemTime>='" + utc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture) + "']]]");
+            using (var r = new EventLogReader(q)) for (var e = r.ReadEvent(); e != null; e = r.ReadEvent()) using (e)
+                    {
+                        var x = e.ToXml(); var m = Regex.Match(x, @"Name='ApicId'>(\d+)<"); int core = m.Success ? CoreTest.OfApic(int.Parse(m.Groups[1].Value)) : -1; bool bus = Regex.IsMatch(x, @"Name='ErrorType'>10<");   // 10 is the bus (FCLK), not a core
+                        l.Add(new WheaHit { Id = e.RecordId ?? 0, Event = e.Id, Core = core, Curve = e.Id == 18 || e.Id == 19 && !bus, At = (e.TimeCreated ?? DateTime.Now).ToUniversalTime(), Text = "Апаратна помилка WHEA " + e.Id + (core >= 0 ? ", ядро " + core : "") });
+                    }
             return l;
         }
 
@@ -123,37 +130,22 @@ namespace Sharix
             }
             return h;
         }
-        const int Table = 16384, Seeds = 8;
+        public const int Table = 16384, Seeds = 8;
         // the right answers are taken only when three different cores agree on them
-        static ulong[] Answers(int rounds)
+        public static ulong[] Answers(Func<Func<int, ulong>> make)
         {
-            var got = new ulong[3][]; var ts = new List<Thread>(); for (int c = 0; c < 3; c++) { int k = c; var t = new Thread(() => { Pin(k * (Hw.Cores - 1) / 2 * Hw.PerCore); var a = new double[Table]; got[k] = Enumerable.Range(0, Seeds).Select(s => Work(a, s, rounds)).ToArray(); }); ts.Add(t); t.Start(); t.Join(); }
+            var got = new ulong[3][]; var ts = new List<Thread>(); for (int c = 0; c < 3; c++) { int k = c; var t = new Thread(() => { Pin(CoreTest.Cores[k * (CoreTest.Cores.Count - 1) / 2][0]); var f = make(); got[k] = Enumerable.Range(0, Seeds).Select(s => f(s)).ToArray(); }); ts.Add(t); t.Start(); t.Join(); }
             var ok = new ulong[Seeds]; for (int s = 0; s < Seeds; s++) { if (got[0][s] == got[1][s] || got[0][s] == got[2][s]) ok[s] = got[0][s]; else if (got[1][s] == got[2][s]) ok[s] = got[1][s]; else throw new Exception("ядра рахують по-різному навіть без навантаження: процесор нестабільний"); } return ok;
         }
-        static void Load(Run1 r, int cpu, ulong[] ans, int rounds, bool pulse, Func<bool> go)
+        static void Load(Run1 r, int cpu, ulong[] ans, int rounds, Func<bool> go)
         {
-            Pin(cpu); var a = new double[Table]; int i = cpu; var w = Stopwatch.StartNew();
-            while (go()) { int s = i++ % Seeds; if (Work(a, s, rounds) != ans[s]) r.Error("Ядро " + cpu / Hw.PerCore + ": неправильний результат обчислень"); if (pulse && w.ElapsedMilliseconds > 700) { Thread.Sleep(60); w.Restart(); } }   // short rests make the core jump between boost states
+            Pin(cpu); var a = new double[Table]; int i = cpu;
+            while (go()) { int s = i++ % Seeds; if (Work(a, s, rounds) != ans[s]) r.Error("Ядро " + CoreTest.Cores.FindIndex(x => x.Contains(cpu)) + ": неправильний результат обчислень"); }
         }
-        public static void Cpu(Run1 r, bool single)
+        public static void Cpu(Run1 r)
         {
-            const int rounds = 60; r.Stage = "Готую еталон"; var ans = Answers(rounds); int per = Math.Max(5, Math.Min(120, r.Seconds / Hw.Cores));
-            if (!single)
-            {
-                r.Stage = "Усі ядра під навантаженням"; Mark(r.Name); var ts = Enumerable.Range(0, Environment.ProcessorCount).Select(c => new Thread(() => Load(r, c, ans, rounds, false, () => r.Go)) { IsBackground = true, Priority = ThreadPriority.BelowNormal }).ToList(); ts.ForEach(t => t.Start()); ts.ForEach(t => t.Join()); r.Passes = 1; return;
-            }
-            while (r.Go)
-            {
-                for (int c = 0; c < Hw.Cores && r.Go; c++)
-                {
-                    int core = c; r.Stage = "Ядро " + c + ", коло " + (r.Passes + 1); Mark(r.Name + ", ядро " + c); var end = DateTime.Now.AddSeconds(per);
-                    // half of the time one thread (highest boost), the other half both threads of the core
-                    var mid = DateTime.Now.AddSeconds(per / 2.0); var one = new Thread(() => Load(r, core * Hw.PerCore, ans, rounds, true, () => r.Go && DateTime.Now < end)) { IsBackground = true, Priority = ThreadPriority.AboveNormal }; one.Start(); Thread two = null;
-                    if (Hw.PerCore > 1) { two = new Thread(() => { while (r.Go && DateTime.Now < mid) Thread.Sleep(50); Load(r, core * Hw.PerCore + 1, ans, rounds, false, () => r.Go && DateTime.Now < end); }) { IsBackground = true }; two.Start(); }
-                    one.Join(); if (two != null) two.Join();
-                }
-                if (r.Go || r.Left <= 0) r.Passes++;
-            }
+            const int rounds = 60; r.Stage = "Готую еталон"; var ans = Answers(() => { var a = new double[Table]; return s => Work(a, s, rounds); });
+            r.Stage = "Усі ядра під навантаженням"; Mark(r.Name); var ts = Enumerable.Range(0, Environment.ProcessorCount).Select(c => new Thread(() => Load(r, c, ans, rounds, () => r.Go)) { IsBackground = true, Priority = ThreadPriority.BelowNormal }).ToList(); ts.ForEach(t => t.Start()); ts.ForEach(t => t.Join()); r.Passes = 1;
         }
 
         // ---------------------------------------------------------------- video card through DirectX 11 compute
@@ -295,8 +287,8 @@ uint H(uint i) { uint v = (i ^ seed) * 0x9E3779B1u; v ^= v >> 15; v *= 0x85EBCA7
         class Plan1 { public string Name, Text; public Action<Run1> Body; }
         static readonly Plan1[] stressPlans = {
             new Plan1 { Name = "Оперативна пам'ять", Text = "Майже вся вільна пам'ять, 7 видів перевірки. Закрий браузер, щоб перевірити більше", Body = r => Stress.Ram(r, Stress.RamPlan(100)) },
-            new Plan1 { Name = "Процесор, усі ядра", Text = "Постійне навантаження з перевіркою кожного результату", Body = r => Stress.Cpu(r, false) },
-            new Plan1 { Name = "Процесор, ядра по черзі", Text = "Найвищий буст на кожному ядрі. Саме тут видно занизький Curve Optimizer", Body = r => Stress.Cpu(r, true) },
+            new Plan1 { Name = "Процесор, усі ядра", Text = "Постійне навантаження з перевіркою кожного результату", Body = r => Stress.Cpu(r) },
+            new Plan1 { Name = CoreTest.Name, Text = "Найвищий буст на кожному ядрі. Саме тут видно занизький Curve Optimizer", Body = CoreTest.Quick },
             new Plan1 { Name = "Ядро відеокарти", Text = "Обчислення з перевіркою. Зупиниться саме на 90°C", Body = r => Stress.GpuCore(r) },
             new Plan1 { Name = "Відеопам'ять", Text = "Запис і перевірка майже всієї вільної відеопам'яті", Body = r => Stress.GpuMemory(r, 95) } };
         Run1 stress; List<Run1> stressDone = new List<Run1>(); int stressMin = 15; string tmCfg; bool stressBusy;
@@ -304,7 +296,7 @@ uint H(uint i) { uint v = (i ^ seed) * 0x9E3779B1u; v ^= v >> 15; v *= 0x85EBCA7
         async Task StressRun(IEnumerable<Plan1> list)
         {
             if (stressBusy) return; if (Process.GetProcessesByName("cs2").Length > 0) { Say("Спершу закрий CS2."); return; } if (Process.GetProcessesByName("TM5").Length > 0) { Say("Спершу закрий TestMem5."); return; } var l = list.ToList();
-            if (Msg.Show(this, (l.Count == 1 ? l[0].Name : "Усі тести по черзі") + ", " + (l.Count * stressMin) + " хв.\n\nПК буде сильно навантажений і нагріється, екран може підгальмовувати. Якщо розгін нестабільний, ПК може зависнути або перезавантажитись. Збережи роботу.\n\nТемпературу процесора ця програма не бачить: стеж за нею в HWiNFO. Почати?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (Msg.Show(this, (l.Count == 1 ? l[0].Name : "Усі тести по черзі") + ", " + (l.Count * stressMin) + " хв.\n\nПК буде сильно навантажений і нагріється, екран може підгальмовувати. Якщо розгін нестабільний, ПК може зависнути або перезавантажитись. Збережи роботу.\n\nТемпературу процесора ця програма не бачить: стеж за нею в HWiNFO." + (l.Any(z => z.Name == CoreTest.Name) ? "\n\nСеред тестів є перевірка ядер по черзі: вона навантажує кожне ядро окремо на найвищій частоті. " + CoreMeans : "") + "\n\nПочати?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             stressBusy = true; stressDone = new List<Run1>(); Stress.ForgetInterrupted();
             foreach (var x in l) { var p = x; stress = new Run1 { Name = p.Name, Seconds = stressMin * 60 }; await Go("Стрес-тест"); var r = stress; await Task.Run(() => Stress.Do(r, p.Body)); stressDone.Add(r); Journal.Add("Стрес-тест", p.Name, (r.Fail != null ? r.Fail.Message : r.Errors == 0 ? (r.Left > 0 ? "зупинено без помилок" : "без помилок") : "помилок: " + r.Errors + ". " + string.Join("; ", r.Bad.Take(4))) + ", " + (DateTime.Now - r.From).TotalMinutes.ToString("0.#") + " хв", 0, null); if (r.Stop && r.Errors == 0 && r.Fail == null) break; }
             stress = null; stressBusy = false; if (nav["Стрес-тест"].IsChecked == true) await Go("Стрес-тест"); Say(stressDone.All(r => r.Errors == 0 && r.Fail == null) ? "Тест закінчено, помилок немає." : "Тест закінчено, знайдено помилки.");
@@ -322,7 +314,8 @@ uint H(uint i) { uint v = (i ^ seed) * 0x9E3779B1u; v ^= v >> 15; v *= 0x85EBCA7
             foreach (var x in stressDone) { var t = Two(x.Name, x.Fail != null ? x.Fail.Message : x.Errors == 0 ? "Перевірено " + (Math.Min(x.Seconds, x.Seconds - x.Left) / 60).ToString("0.#") + " хв" + (x.Note == "" ? "" : ". " + x.Note) : string.Join("\n", x.Bad.Take(8))); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, Text(x.Fail != null ? "збій" : x.Errors == 0 ? "без помилок" : "помилок: " + x.Errors, 17, x.Fail == null && x.Errors == 0 ? "Good" : "Warn"))); }
             if (stressDone.Any(x => x.Errors > 0 || x.Fail != null)) { var h = Text("Що робити: помилки пам'яті лікує слабший таймінг або нижча частота; помилка на ядрі процесора вимагає вищого Curve Optimizer саме для нього (наприклад, з -15 на -10); помилки відеокарти зникають після зняття її розгону.", 14, "Muted"); h.Margin = new Thickness(2, 12, 0, 6); h.MaxWidth = 860; h.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(h); }
             p.Children.Add(H("Вбудовані тести")); var chips = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var x in new[] { 5, 15, 60, 180 }) { int m = x; var c = new RadioButton { Content = m < 60 ? m + " хв" : m / 60 + " год", GroupName = "smin", Style = (Style)root.FindResource("Chip"), IsChecked = stressMin == m }; c.Click += (s, e) => stressMin = m; chips.Children.Add(c); } var ct = Two("Тривалість кожного тесту", "5 хвилин для швидкої перевірки, 1 година після зміни розгону"); ct.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, ct, chips));
-            foreach (var x in stressPlans) { var k = x; var t = Two(k.Name, k.Text); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, Btn("Почати", false, () => StressRun(new[] { k })))); } var all = Btn("Усі тести по черзі", true, () => StressRun(stressPlans)); all.Margin = new Thickness(0, 14, 0, 0); p.Children.Add(all);
+            foreach (var x in stressPlans.Where(z => z.Name != CoreTest.Name)) { var k = x; var t = Two(k.Name, k.Text); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, Btn("Почати", false, () => StressRun(new[] { k })))); } var all = Btn("Усі тести по черзі", true, () => StressRun(stressPlans)); all.Margin = new Thickness(0, 14, 0, 0); p.Children.Add(all);
+            CorePart(p);
             p.Children.Add(H("TestMem5")); string exe = null; List<string[]> cf = null; await Task.Run(() => { exe = Tm5.Path1(); if (exe != null) cf = Tm5.Configs(exe); });
             var pick = Btn(exe == null ? "Вибрати TM5.exe" : "Інша папка", false, async () => { var d = new OpenFileDialog { Filter = "TestMem5 (TM5.exe)|TM5.exe" }; if (d.ShowDialog(this) != true) return; if (!Directory.Exists(Path.Combine(Path.GetDirectoryName(d.FileName), "bin"))) { Say("Поруч із TM5.exe має бути папка bin."); return; } Tm5.Remember(d.FileName); tmCfg = null; await Go("Стрес-тест"); });
             if (exe == null || cf.Count == 0) { var t = Two("TestMem5 не знайдено", "Це окрема безкоштовна програма. Завантаж її сам, розпакуй і вкажи TM5.exe."); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, pick)); return p; }
@@ -337,7 +330,7 @@ uint H(uint i) { uint v = (i ^ seed) * 0x9E3779B1u; v ^= v >> 15; v *= 0x85EBCA7
         {
             Action<string, int, Action<Run1>> go = (n, sec, body) => { var r = new Run1 { Name = n, Seconds = sec }; Stress.Do(r, body); ck(n + ": finished clean", r.Fail == null && r.Errors == 0 && r.Passes > 0); ck(n + ": on time", (DateTime.Now - r.From).TotalSeconds < sec + 12); o.AppendLine("     " + n + " passes " + r.Passes + " errors " + r.Errors + " | " + r.Stage + " | " + r.Note + (r.Fail == null ? "" : " | " + r.Fail.Message) + (r.Bad.Count > 0 ? " | " + string.Join("; ", r.Bad) : "")); };
             if (part == "gpu") { var s = Stress.NoticesGpu(); ck("gpu check notices wrong values: " + s, s == "0 True 0 True"); go("gpu core", 8, Stress.GpuCore); go("gpu memory", 10, r => Stress.GpuMemory(r, 60)); return; }
-            ck("ram check notices one flipped bit", Stress.NoticesRam()); var a = new double[16384]; ulong x = Stress.Work(a, 3, 20); ck("cpu work repeatable and seed dependent", x == Stress.Work(a, 3, 20) && x != Stress.Work(a, 4, 20)); go("ram", 14, r => Stress.Ram(r, 2L << 30)); go("cpu all", 6, r => Stress.Cpu(r, false)); go("cpu single", Hw.Cores * 1, r => Stress.Cpu(r, true)); ck("crash marker removed", Stress.Interrupted() == null);
+            ck("ram check notices one flipped bit", Stress.NoticesRam()); var a = new double[16384]; ulong x = Stress.Work(a, 3, 20); ck("cpu work repeatable and seed dependent", x == Stress.Work(a, 3, 20) && x != Stress.Work(a, 4, 20)); go("ram", 14, r => Stress.Ram(r, 2L << 30)); go("cpu all", 6, r => Stress.Cpu(r)); CoreTest.File1 = Path.Combine(Path.GetTempPath(), "sharix-core-test.json"); go("cpu single", CoreTest.Cores.Count * 4, CoreTest.Quick); CoreTest.Forget(); ck("crash marker removed", Stress.Interrupted() == null);
             var t = Tm5.Path1(); o.AppendLine("     tm5 " + t); if (t != null) o.AppendLine("     " + string.Join(" | ", Tm5.Configs(t).Select(c => c[1])));
         }
     }
