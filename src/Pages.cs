@@ -84,11 +84,11 @@ namespace Sharix
             }, "Готово, драйвер " + version + " встановлено. Перезавантаж ПК.");
         }
 
-        async Task<UIElement> Driver()
+        async Task<UIElement> DriverNvidia()
         {
             string gpu = null, ver = null; await Task.Run(() => { gpu = Drv.Gpu(); ver = Drv.Installed(); });
             var p = Head("Драйвер", "Офіційні драйвери NVIDIA з їхнього сайту. Перед встановленням програма перевіряє підпис і ставить лише вибрані частини.");
-            if (gpu == null) { p.Children.Add(Text("Відеокарти NVIDIA не знайдено.", 15, "Muted")); return p; }
+            DrvTabs(p); if (gpu == null) { p.Children.Add(Text("Відеокарти NVIDIA не знайдено.", 15, "Muted")); return p; }
             var cur = Two("NVIDIA " + gpu, "Встановлений драйвер"); cur.Margin = new Thickness(0); p.Children.Add(Row(null, cur, Text(ver ?? "немає", 19, ver == null ? "Warn" : "Ink")));
 
             var bar = new ProgressBar { Height = 8, Maximum = 1, Foreground = B("Accent"), Background = B("Bg2"), BorderThickness = new Thickness(0), Margin = new Thickness(0, 10, 0, 0) }; var msg = Text("", 15, "Ink");

@@ -92,10 +92,14 @@ namespace Sharix
         public static string FileFor(DrvItem d) { return Path.Combine(Dir, Path.GetFileName(new Uri(d.Url).AbsolutePath)); }
         public static void Download(string url, string file, CancellationToken stop, Action<long, long> progress)
         {
-            if (!Official(url)) throw new Exception("адреса не з сайту NVIDIA");
+            if (!Official(url)) throw new Exception("адреса не з сайту NVIDIA"); Fetch1(url, file, stop, progress, null, null);
+        }
+        // the caller has checked the address
+        public static void Fetch1(string url, string file, CancellationToken stop, Action<long, long> progress, string referer, string agent)
+        {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
             var part = file + ".part"; long have = File.Exists(part) ? new FileInfo(part).Length : 0;
-            var r = (HttpWebRequest)WebRequest.Create(url); r.Timeout = 30000; r.ReadWriteTimeout = 30000; if (have > 0) r.AddRange(have);
+            var r = (HttpWebRequest)WebRequest.Create(url); r.Timeout = 30000; r.ReadWriteTimeout = 30000; if (have > 0) r.AddRange(have); if (referer != null) r.Referer = referer; if (agent != null) r.UserAgent = agent;
             HttpWebResponse a;
             try { a = (HttpWebResponse)r.GetResponse(); }
             catch (WebException e)
@@ -105,6 +109,7 @@ namespace Sharix
             }
             using (a)
             {
+                if ((a.ContentType ?? "").StartsWith("text/")) throw new Exception("сайт віддав сторінку замість файлу, спробуй пізніше");
                 if (have > 0 && a.StatusCode != HttpStatusCode.PartialContent) have = 0;
                 long total = have + a.ContentLength;
                 var free = new DriveInfo(Path.GetPathRoot(file)).AvailableFreeSpace; if (free < total - have + (4L << 30)) throw new Exception("на диску треба щонайменше 5 ГБ вільного місця");
@@ -123,13 +128,14 @@ namespace Sharix
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] class FileInfoW { public int Size = Marshal.SizeOf(typeof(FileInfoW)); public string Path; public IntPtr H, Subject; }
         [StructLayout(LayoutKind.Sequential)] class TrustData { public int Size = Marshal.SizeOf(typeof(TrustData)); public IntPtr Policy, Sip; public int Ui = 2, Revoke = 0, Choice = 1; public IntPtr File; public int Action = 0; public IntPtr State, Url; public int Flags = 0x1000, UiContext = 0; public IntPtr Sig; }
         [DllImport("wintrust.dll")] static extern int WinVerifyTrust(IntPtr w, [MarshalAs(UnmanagedType.LPStruct)] Guid a, TrustData d);
-        public static bool Signed(string file)
+        public static bool Signed(string file) { return Signed(file, @"(^|, )O=NVIDIA Corporation(,|$)"); }
+        public static bool Signed(string file, string maker)
         {
             var fi = new FileInfoW { Path = file }; var p = Marshal.AllocHGlobal(fi.Size); Marshal.StructureToPtr(fi, p, false);
             try
             {
                 if (WinVerifyTrust(new IntPtr(-1), new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE"), new TrustData { File = p }) != 0) return false;
-                return Regex.IsMatch(X509Certificate.CreateFromSignedFile(file).Subject, @"(^|, )O=NVIDIA Corporation(,|$)", RegexOptions.IgnoreCase);
+                return Regex.IsMatch(X509Certificate.CreateFromSignedFile(file).Subject, maker, RegexOptions.IgnoreCase);
             }
             catch (Exception e) { Engine.Log("signature: " + e.Message); return false; }
             finally { Marshal.DestroyStructure(p, typeof(FileInfoW)); Marshal.FreeHGlobal(p); }
