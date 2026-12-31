@@ -118,7 +118,7 @@ namespace Sharix
         static void Closed(GameDef g) { if (g.Exe != null && Process.GetProcessesByName(Path.GetFileNameWithoutExtension(g.Exe)).Length > 0) throw new Exception("спершу закрий гру " + g.Name); }
         public static void Set(GameDef g, int level)
         {
-            Closed(g); Safety.Before("профіль " + g.Name); Encoding e; var t = Load(g.Config, out e); var d = new List<string>(); var n = Edit(g, t, level, d); if (d.Count == 0) return; if (!File.Exists(g.Config + Bak)) File.Copy(g.Config, g.Config + Bak); File.WriteAllText(g.Config, n, e);
+            Closed(g); Safety.Before("профіль " + g.Name); Encoding e; var t = Load(g.Config, out e); var d = new List<string>(); var n = Edit(g, t, level, d); if (g.Name == "Counter-Strike 2") { var x = Scale.AutoTab(n, Scale.Desktop()); if (x != n) { n = x; d.Add("згортання при Alt+Tab: увімкнено"); } } if (d.Count == 0) return; if (!File.Exists(g.Config + Bak)) File.Copy(g.Config, g.Config + Bak); File.WriteAllText(g.Config, n, e);
             Engine.Log("game profile " + g.Name + " " + Levels[level]); Journal.Add("Профілі", g.Name + ": " + Levels[level], string.Join("; ", d.Take(8)) + (d.Count > 8 ? " та ще " + (d.Count - 8) : ""), 2, null);
         }
         public static void Undo(GameDef g) { Closed(g); Safety.Before("профіль " + g.Name); File.Copy(g.Config + Bak, g.Config, true); File.Delete(g.Config + Bak); Journal.Add("Профілі", g.Name + ": повернуто початкові налаштування", null, 2, null); }

@@ -33,6 +33,14 @@ namespace Sharix
                     }); c.GroupName = "cs2res"; box.Children.Add(c);
                 }
                 var t = Two("Роздільність CS2: " + w + "x" + h + (full ? ", на весь екран" : ", у вікні"), "Вибір одразу вмикає справжній режим «На весь екран». У вікні масштабування відеокарти не діє."); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, box));
+                if (Scale.NeedTab(vt, Scale.Desktop()))
+                {
+                    var sw = new CheckBox { IsChecked = Scale.TabOn(vt) }; System.Windows.Automation.AutomationProperties.SetName(sw, "Згортати CS2 при Alt+Tab"); sw.Click += async (a, b) =>
+                    {
+                        bool on = sw.IsChecked == true, ok = await Work("Записую…", () => Scale.SaveTab(on), on ? "CS2 згортатиметься при Alt+Tab." : "CS2 не згортатиметься при Alt+Tab."); var said = status.Text; await Go("Ігри"); Say(said);
+                    }; p.Children.Add(Row(sw, Two("Згортати CS2 при Alt+Tab", "Без цього картинка " + w + "x" + h + " може лишатись у кутку екрана, коли відкриваєш інше вікно"), null));
+                    FastPart(p, w, h);
+                }
             }
             await ResPart(p, vt != null);
             if (sc != null && sc.Count > 0)
@@ -101,6 +109,7 @@ namespace Sharix
             }
 
             await SetupPart(p);
+            await ClockPart(p);
             p.Children.Add(H("Що встановити"));
             Action<string, string, bool, Action<bool>> opt = (t, s, on, set) =>
             {

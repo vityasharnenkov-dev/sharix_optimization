@@ -96,11 +96,48 @@ namespace Sharix
             if (hz > 0) t = With(With(t, "refreshrate_numerator", hz.ToString()), "refreshrate_denominator", "1");
             return With(t, "aspectratiomode", w * 3 == h * 4 ? "0" : w * 9 == h * 16 ? "1" : "2");
         }
+        // ---- Alt+Tab: with a resolution other than the desktop's the game must minimise, otherwise its picture stays unscaled in the corner
+        const string Tab = "fullscreen_min_on_focus_loss"; public static string Key = @"SOFTWARE\SharixOptimization";
+        // the desktop's own size, even while a game has switched the screen
+        public static int[] Desktop() { var back = FastAlt.Back(); if (back != null) return new[] { back.Old.W, back.Old.H }; var m = new Mode { Size = (short)Marshal.SizeOf(typeof(Mode)) }; return EnumDisplaySettingsW(null, -2, ref m) ? new[] { m.W, m.H } : new[] { 0, 0 }; }
+        public static bool NeedTab(string t, int[] desk) { int w, h; return desk[0] > 0 && Value(t, "fullscreen") == "1" && int.TryParse(Value(t, "defaultres"), out w) && int.TryParse(Value(t, "defaultresheight"), out h) && (w != desk[0] || h != desk[1]); }
+        public static bool TabOn(string t) { return Value(t, Tab) == "1"; }
+        public static string WithTab(string t, bool on)
+        {
+            string v = on ? "1" : "0"; if (Value(t, Tab) != null) return With(t, Tab, v); if (!on) return t;
+            return new Regex("^([ \\t]*)\"setting\\.fullscreen\"([ \\t]+)\"[^\"]*\"[ \\t]*(\\r?\\n)", RegexOptions.Multiline).Replace(t, m => m.Value + m.Groups[1].Value + "\"setting." + Tab + "\"" + m.Groups[2].Value + "\"" + v + "\"" + m.Groups[3].Value, 1);
+        }
+        // the user switched it off on purpose: later changes of resolution or preset respect that
+        public static bool Stay { get { return Engine.Same(Engine.Read("HKLM", Key, "Cs2StayOnTab"), 1); } set { using (var k = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(Key)) if (value) k.SetValue("Cs2StayOnTab", 1); else k.DeleteValue("Cs2StayOnTab", false); } }
+        public static string AutoTab(string t, int[] desk) { return !Stay && NeedTab(t, desk) ? WithTab(t, true) : t; }
+        // the game writes the file again when it closes, so a change made now would be lost
+        static void Closed() { var p = System.Diagnostics.Process.GetProcessesByName("cs2"); foreach (var x in p) x.Dispose(); if (p.Length > 0) throw new Exception("спершу закрий CS2"); }
+        public static void SaveTab(bool on)
+        {
+            Closed(); Safety.Before("згортання CS2 при Alt+Tab"); var f = VideoFile(); var t = File.ReadAllText(f); var n = WithTab(t, on); if (on && !TabOn(n)) throw new Exception("файл налаштувань CS2 має незнайомий вигляд"); if (n != t) { if (!File.Exists(f + ".sharix.bak")) File.Copy(f, f + ".sharix.bak"); File.WriteAllText(f, n, new UTF8Encoding(false)); }
+            Stay = !on; Journal.Add("Ігри", "Згортати CS2 при Alt+Tab: " + (on ? "увімкнено" : "вимкнено"), "", 0, null); Engine.Log("CS2 minimise on focus loss: " + on);
+        }
         public static void SaveMode(int w, int h)
         {
+            Closed();
             Safety.Before("роздільність CS2");
-            var f = VideoFile(); var t = File.ReadAllText(f); int hz = MaxHz(w, h); if (hz == 0) throw new Exception("монітор не має режиму " + w + "x" + h + ". Додай його в панелі NVIDIA"); var n = WithMode(t, w, h, hz); if (!File.Exists(f + ".sharix.bak")) File.Copy(f, f + ".sharix.bak");
+            var f = VideoFile(); var t = File.ReadAllText(f); int hz = MaxHz(w, h); if (hz == 0) throw new Exception("монітор не має режиму " + w + "x" + h + ". Додай його в панелі NVIDIA"); var n = AutoTab(WithMode(t, w, h, hz), Desktop()); if (!File.Exists(f + ".sharix.bak")) File.Copy(f, f + ".sharix.bak");
             File.WriteAllText(f, n, new UTF8Encoding(false)); Journal.Add("Ігри", "Режим екрана CS2", Value(t, "defaultres") + "x" + Value(t, "defaultresheight") + (Value(t, "fullscreen") == "1" ? "" : " у вікні") + " → " + w + "x" + h + ", " + hz + " Гц, на весь екран", 2, null); Engine.Log("CS2 mode " + w + "x" + h + " " + hz + " Hz fullscreen");
+        }
+    }
+
+    public static class ScaleTest
+    {
+        public static void Run(Action<string, bool> ck)
+        {
+            string key = Scale.Key; Scale.Key = @"SOFTWARE\SharixOptimization\ScaleSelfTest"; try
+            {
+                int[] full = { 1920, 1080 }; string a = "\"video.cfg\"\r\n{\r\n\t\"setting.defaultres\"\t\t\"1280\"\r\n\t\"setting.defaultresheight\"\t\t\"960\"\r\n\t\"setting.fullscreen\"\t\t\"1\"\r\n\t\"setting.fullscreen_min_on_focus_loss\"\t\t\"0\"\r\n\t\"setting.coop_fullscreen\"\t\t\"0\"\r\n\t\"setting.mat_vsync\"\t\t\"0\"\r\n}\r\n", want = a.Replace("focus_loss\"\t\t\"0\"", "focus_loss\"\t\t\"1\"");
+                ck("Alt+Tab: minimise with a stretched picture, no other line touched", Scale.AutoTab(a, full) == want && Scale.TabOn(want) && !Scale.TabOn(a)); ck("Alt+Tab: off gives the old file back", Scale.WithTab(want, false) == a);
+                ck("Alt+Tab: same size as the desktop is left alone", Scale.AutoTab(a, new[] { 1280, 960 }) == a && !Scale.NeedTab(a, new[] { 0, 0 })); var win = a.Replace("fullscreen\"\t\t\"1\"", "fullscreen\"\t\t\"0\""); ck("Alt+Tab: a window is left alone", win != a && Scale.AutoTab(win, full) == win);
+                var line = "\t\"setting.fullscreen_min_on_focus_loss\"\t\t\"0\"\r\n"; ck("Alt+Tab: a missing line is added", Scale.AutoTab(a.Replace(line, ""), full) == want); Scale.Stay = true; ck("Alt+Tab: the user's own choice stays", Scale.Stay && Scale.AutoTab(a, full) == a); Scale.Stay = false; ck("Alt+Tab: on again", Scale.AutoTab(a, full) == want); ck("desktop size read", Scale.Desktop()[0] >= 640);
+            }
+            finally { Microsoft.Win32.Registry.LocalMachine.DeleteSubKeyTree(Scale.Key, false); Scale.Key = key; }
         }
     }
 }

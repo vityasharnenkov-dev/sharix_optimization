@@ -108,14 +108,14 @@ namespace Sharix
             KeyDown += (a, b) => { if (b.Key == System.Windows.Input.Key.Escape && tuning) tuneStop = true; else if (b.Key == System.Windows.Input.Key.Escape && WindowStyle == WindowStyle.None) screen(false); };
             tick.Tick += (a, b) => { if (onTick != null && WindowState != WindowState.Minimized) onTick(); };
             SourceInitialized += (a, b) => { int on = 1; Native.DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref on, 4); };
-            Closing += (a, b) => { if (Installing) { b.Cancel = true; Say("Зачекай, поки закінчиться поточна дія, а потім закривай програму."); } else CoreTest.Quit(); };
+            Closing += (a, b) => { if (Installing) { b.Cancel = true; Say("Зачекай, поки закінчиться поточна дія, а потім закривай програму."); } else { ClockClosing(); CoreTest.Quit(); FastAlt.Quit(); } };
             Say("Кожна зміна зберігає старе значення, тож її можна вимкнути назад.");
         }
 
         public void Start() { tick.Start(); nav["Огляд"].IsChecked = true; Recover(); }
         async void Recover()
         {
-            try { await Task.Run(() => Journal.Read()); if (await Task.Run(() => Tune.Recover())) { NeedReboot(); Say("Минулий автопідбір ядер перервався. Початкове ядро повернуто, перезавантаж ПК."); } }
+            try { await Task.Run(() => Journal.Read()); if (await Task.Run(() => Tune.Recover())) { NeedReboot(); Say("Минулий автопідбір ядер перервався. Початкове ядро повернуто, перезавантаж ПК."); } if (await Task.Run(() => Clock.Recover())) Say("Минуле порівняння частот перервалось. Частоту відеокарти повернуто."); }
             catch (Exception e) { Engine.Log("recover: " + e.Message); }
             try { await CoreRecover(); } catch (Exception e) { Engine.Log("core recover: " + e); }
             try { await SetupRecover(); } catch (Exception e) { Engine.Log("driver setup recover: " + e); }
@@ -309,6 +309,7 @@ namespace Sharix
         {
             var st = await Task.Run(() => tweaks.ToDictionary(t => t, t => Engine.State(t)));
             var p = Head("Твіки", "Вимикач показує справжній стан Windows, навіть якщо твік увімкнув хтось інший. Вимкнення повертає попереднє значення або стандартне для Windows.");
+            BatchPart(p, st);
             foreach (var g in tweaks.GroupBy(t => t.Group))
             {
                 p.Children.Add(H(g.Key));
@@ -613,7 +614,7 @@ namespace Sharix
             if (a.Length == 2 && a[0] == "--dialogs") w.Loaded += async (s, e) => { try { await DialogTest.Shots(w, a[1], (x, f) => Snap(x, f)); } catch (Exception x) { Engine.Log("dialogs: " + x); } app.Shutdown(); };
             else if (a.Length == 2 && (a[0] == "--benchtest" || a[0] == "--benchfull")) w.Loaded += async (s, e) => { var o = new StringBuilder(); int bad = 0; try { await BenchTest.Live((n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; }, o, a[0] == "--benchfull"); } catch (Exception x) { o.AppendLine("FAIL " + x); bad++; } File.WriteAllText(a[1], o.ToString(), Encoding.UTF8); app.Shutdown(bad); };
             else if (a.Length >= 2 && a[0] == "--shots") w.Loaded += async (s, e) => { if (a.Length > 2) await ShotRun(w, a[1], a[2]); else await Shots(w, a[1]); app.Shutdown(); };
-            else w.Loaded += (s, e) => { w.Start(); w.Updates(); w.WatchDisks(); };
+            else w.Loaded += (s, e) => { w.Start(); w.Updates(); w.WatchDisks(); w.WatchAlt(); };
             return app.Run(w);
         }
 
@@ -638,8 +639,7 @@ namespace Sharix
             bool press = name == "Тести" || name == "Мережа";
             OnlineTest.Mock mock = null; if (name == "Рейтинг") { mock = new OnlineTest.Mock { Rows = OnlineTest.Fill, Nick1 = "Player1" }; Online.Url = mock.Url; Online.Key = "test"; Online.Store = Path.Combine(Path.GetTempPath(), "sharix-shot-session.bin"); await Task.Run(() => Online.SignIn(x => OnlineTest.Browser(mock, x, "code=good-code-1"), System.Threading.CancellationToken.None)); }
             if (name == "Історія") { w.ShowBench("Історія"); name = "Бенчмарк"; } else if (name == "Бенчмарк") w.ShowBench("Тест");
-            if (name == "Стрес-тест") { CoreTest.File1 = Path.Combine(Path.GetTempPath(), "sharix-core-shot.json"); CoreTest.Save(CoreCheck.Demo()); } if (name == "Карта") { w.ShowNic(); name = "Мережа"; press = false; }
-            if (name == "Драйвер: стан") { w.SetupDemo(); name = "Драйвер"; }
+            if (name == "Стрес-тест") { CoreTest.File1 = Path.Combine(Path.GetTempPath(), "sharix-core-shot.json"); CoreTest.Save(CoreCheck.Demo()); } if (name == "Драйвер: стан") { w.SetupDemo(); name = "Драйвер"; } if (name == "Частота") { ClockTest.Fake(); name = "Драйвер"; } if (name == "Карта") { w.ShowNic(); name = "Мережа"; press = false; }
             if (name == "Чіпсет") { w.ShowChipset(); name = "Драйвер"; await w.Go(name); await Task.Delay(9000); } else await w.Go(name); await Task.Delay(500); var pg = (ContentControl)((Grid)w.Content).FindName("Page"); var body = (StackPanel)pg.Content;
             Func<DependencyObject, Button> find = null; find = d => { if (d is Button) return (Button)d; for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) { var x = find(VisualTreeHelper.GetChild(d, i)); if (x != null) return x; } return null; };
             if (press) find(body).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); await Task.Delay(1000);
@@ -703,7 +703,7 @@ namespace Sharix
                 BenchTest.Math1(ck); DialogTest.Run(ck); Cs2BenchTest.Run(ck); ck("fps cap replaced", Cs2.WithCap("a\r\nfps_max \"0\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"", 330) == "a\r\nfps_max \"330\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"");
                 ck("fps cap added", Cs2.GetCap(Cs2.WithCap("echo hi", 300)) == 300); ck("commented cap ignored", Cs2.GetCap("// fps_max \"400\"") == -1);
                 string v0 = "\"setting.defaultres\"\t\t\"1440\"\n\"setting.defaultresheight\"\t\t\"1080\"\n\"setting.fullscreen\"\t\t\"0\"\n\"setting.coop_fullscreen\"\t\t\"1\"\n\"setting.aspectratiomode\"\t\t\"1\"\n\"setting.mat_vsync\"\t\t\"0\"", v1 = Scale.WithMode(v0, 1280, 960, 240);
-                ck("cs2 mode edited, the rest kept", Scale.Value(v1, "defaultres") == "1280" && Scale.Value(v1, "defaultresheight") == "960" && Scale.Value(v1, "fullscreen") == "1" && Scale.Value(v1, "coop_fullscreen") == "0" && Scale.Value(v1, "aspectratiomode") == "0" && Scale.Value(v1, "mat_vsync") == "0" && v1.Length == v0.Length - 1); ck("screen modes", Scale.MaxHz(1920, 1080) >= 60 && Scale.MaxHz(1, 1) == 0);
+                ck("cs2 mode edited, the rest kept", Scale.Value(v1, "defaultres") == "1280" && Scale.Value(v1, "defaultresheight") == "960" && Scale.Value(v1, "fullscreen") == "1" && Scale.Value(v1, "coop_fullscreen") == "0" && Scale.Value(v1, "aspectratiomode") == "0" && Scale.Value(v1, "mat_vsync") == "0" && v1.Length == v0.Length - 1); ScaleTest.Run(ck); FastAltTest.Run(ck); DrvSetupTest.Run(ck, o); ck("screen modes", Scale.MaxHz(1920, 1080) >= 60 && Scale.MaxHz(1, 1) == 0);
                 if (Nv.Available()) { var sc = Scale.Read(); ck("scaling read", sc.Count > 0 && sc[0].Width >= 640 && sc[0].Hz > 20); foreach (var x in sc) o.AppendLine("     screen " + x.Width + "x" + x.Height + " " + x.Hz + " Hz scaling " + x.Scaling + " " + Scale.Name(x.Scaling));}
                 var vf = Scale.VideoFile(); if (vf != null) { var vt = File.ReadAllText(vf); o.AppendLine("     cs2 mode " + Scale.Value(vt, "defaultres") + "x" + Scale.Value(vt, "defaultresheight") + " full=" + Scale.Value(vt, "fullscreen") + " aspect=" + Scale.Value(vt, "aspectratiomode")); }
                 o.AppendLine("     cs2: " + Cs2.Exe() + " | launch: " + Cs2.LaunchOptions());
@@ -711,7 +711,7 @@ namespace Sharix
                 try { TimerTask.On(); System.Threading.Thread.Sleep(1500); ck("timer task created", TimerTask.IsOn()); ck("timer process runs", Process.GetProcessesByName("SharixTimer").Length == 1); }
                 finally { TimerTask.Undo(null); TimerTask.PackTask = pack; TimerTask.OwnTask = own; }
                 System.Threading.Thread.Sleep(500); ck("timer process stopped", Process.GetProcessesByName("SharixTimer").Length == 0);
-                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Ядра по черзі", "Точки відновлення", "Останній результат", "Звірка з грою", "Встановлення", "Помилки дисків за 14 днів", "Файлова система", "Погане місце на диску", "Диск не відповідав", "Помилка ядра процесора: що робити", "Помилка шини FCLK: що робити", "Помилка PCI Express: що робити", "Апаратна помилка: що робити", "Раптові перезавантаження: що робити", "Збій відеодрайвера: що робити", "Вильоти програм: що робити", "Як зробити однаковий тест", "Готовність ПК", "Підключено", "Який порт кращий", "Закрити перед тестом", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
+                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Встановлення до входу", "Частота відеокарти", "Порівняння частот", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Ядра по черзі", "Точки відновлення", "Останній результат", "Звірка з грою", "Встановлення", "Помилки дисків за 14 днів", "Файлова система", "Погане місце на диску", "Диск не відповідав", "Помилка ядра процесора: що робити", "Помилка шини FCLK: що робити", "Помилка PCI Express: що робити", "Апаратна помилка: що робити", "Раптові перезавантаження: що робити", "Збій відеодрайвера: що робити", "Вильоти програм: що робити", "Як зробити однаковий тест", "Готовність ПК", "Підключено", "Який порт кращий", "Закрити перед тестом", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
                 var list = Catalog.Build(); ck("unique ids", list.Select(x => x.Id).Distinct().Count() == list.Count);
             }
             catch (Exception e) { ck("exception: " + e, false); }

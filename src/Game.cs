@@ -32,7 +32,23 @@ namespace Sharix
             new Want(false, 0x00A879CF, 0x08416747),   // vertical sync: off
             new Want(false, 0x007BA09E, 1),            // pre-rendered frames: 1
             new Want(false, 0x00CE2691, 20),           // texture filtering: high performance
-            new Want(true,  0x00AC8497, 0xFFFFFFFF) }; // shader cache size: unlimited
+            new Want(true,  0x00AC8497, 0xFFFFFFFF),   // shader cache size: unlimited
+            new Want(true,  0x50166C5E, 0),            // CUDA - Force P2 State: off; global, because CUDA programs are not the game
+            new Want(false, 0x0064B541, 1),            // preferred refresh rate: highest available
+            new Want(false, 0x0084CD70, 1),            // anisotropic filter optimization: on
+            new Want(false, 0x00E73211, 1),            // anisotropic sample optimization: on
+            new Want(false, 0x20C1221E, 1),            // threaded optimization: on (OpenGL only)
+            new Want(false, 0x1075D972, 0),            // Ansel: off
+            new Want(false, 0x1035DB89, 0) };          // Ansel allowed for this game: no
+        public static List<string> Report()
+        {
+            var o = new List<string>(); bool own; Session((s, b, g) => { foreach (var w in All) { var v = Get(s, w.Base ? b : g, w.Id, out own); o.Add(w.Id.ToString("X8") + (w.Base ? " global" : " cs2   ") + " now " + (v == null ? "not set" : v.Value.ToString("X8")) + " wanted " + w.Value.ToString("X8") + (v == w.Value ? "" : "  MISSING")); } }, false); return o;
+        }
+        // an earlier version backed up fewer settings: its values stay, the new ones are added
+        public static string Merge(string old, string now)
+        {
+            var a = (old ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).ToList(); var ids = new HashSet<string>(a.Select(x => x.Split('=')[0])); a.AddRange((now ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Where(x => !ids.Contains(x.Split('=')[0]))); return string.Join(";", a);
+        }
 
         const int SetSize = 12320, OId = 4100, OType = 4104, OLoc = 4108, OPre = 4112, OCur = 8220;
 
@@ -98,8 +114,8 @@ namespace Sharix
         }
         public static string On()
         {
-            var old = Snapshot();
-            if (!Session((s, b, g) => { foreach (var w in All) Set(s, w.Base ? b : g, w.Id, w.Value); }, true)) throw new Exception("у драйвері немає профілю CS2");
+            var old = Snapshot(); bool own;
+            if (!Session((s, b, g) => { foreach (var w in All) if (Get(s, w.Base ? b : g, w.Id, out own) != w.Value) Set(s, w.Base ? b : g, w.Id, w.Value); }, true)) throw new Exception("у драйвері немає профілю CS2");
             return old;
         }
         public static void Undo(string data)
@@ -109,7 +125,7 @@ namespace Sharix
             {
                 foreach (var w in All)
                 {
-                    string v;
+                    string v; if (old.Count > 0 && !old.ContainsKey(w.Id)) continue;      // this backup never covered it: not ours to reset
                     if (old.TryGetValue(w.Id, out v) && v != "") Set(s, w.Base ? b : g, w.Id, uint.Parse(v));
                     else Fn<FDef>(0x53F0381E)(s, w.Base ? b : g, w.Id);      // back to the driver default; "nothing to reset" is fine
                 }
