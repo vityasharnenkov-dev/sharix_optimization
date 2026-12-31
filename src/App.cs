@@ -610,7 +610,7 @@ namespace Sharix
         // renders every page to PNG; changes nothing
         static async Task Shots(Shell w, string dir)
         {
-            w.Start(); int i = 0;
+            w.Start(); int i = 0; ((TextBlock)((Grid)w.Content).FindName("Sub")).Text = "Windows 10 і 11";
             foreach (var n in w.PageNames)
             {
                 await w.Go(n); await Task.Delay(n == "Огляд" ? 2500 : n == "Драйвер" ? 9000 : 500);

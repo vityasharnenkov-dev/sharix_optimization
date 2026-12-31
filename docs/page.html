@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharix Optimization: менше ривків у CS2, безкоштовно</title>
+<meta name="description" content="Безкоштовна програма для Windows 10 і 11. Налаштовує систему, драйвер NVIDIA і CS2 на рівніший час кадру. Кожну зміну твіків можна повернути.">
+<link rel="canonical" href="https://vityasharnenkov-dev.github.io/sharix_optimization/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Sharix Optimization: менше ривків у CS2">
+<meta property="og:description" content="Безкоштовна програма для налаштування ігрового ПК. Windows 10 і 11.">
+<meta property="og:url" content="https://vityasharnenkov-dev.github.io/sharix_optimization/">
+<meta property="og:image" content="https://vityasharnenkov-dev.github.io/sharix_optimization/img/share.png">
+<meta property="og:locale" content="uk_UA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#E30613">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<style>
+:root{--red:#E30613;--hot:#FF3A44;--black:#000;--coal:#171314;--ash:#B9AFAF;--white:#FFF;--edge:clamp(20px,5vw,84px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--black);color:var(--white);font:400 1.125rem/1.55 Bahnschrift,"DIN Alternate","Roboto Condensed","Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--white);outline-offset:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+h1,h2{margin:0;font-size:var(--cap);line-height:0;display:flex;flex-wrap:wrap;gap:calc(var(--cap)*.55) calc(var(--cap)*.5)}
+h1 svg,h2 svg{height:calc(var(--cap)*1.5);width:auto;max-width:100%;margin:calc(var(--cap)*-.25) 0;fill:none;stroke:currentColor;stroke-width:1.36;stroke-miterlimit:3}
+h2{--cap:clamp(26px,3.4vw,46px);margin-bottom:clamp(24px,3vw,40px)}
+h3{margin:0 0 .3em;font-size:1.3rem;line-height:1.25;font-weight:600}
+p{margin:0 0 1em;max-width:62ch}
+
+h1 .tie{display:inline-flex;gap:calc(var(--cap)*.5)}:var(--red);padding:22px 0 0;overflow:hidden}
+.top{display:flex;align-items:center;gap:clamp(16px,3vw,36px);padding:0 var(--edge)}
+.top img{display:block;width:52px;height:52px;margin-right:auto}
+.top a{text-decoration:none;font-weight:600}
+.top a:hover{text-decoration:underline}
+.pitch{--cap:min(9vw,172px);padding:clamp(20px,3.4vh,44px) var(--edge) 0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr);column-gap:clamp(32px,5vw,90px)}
+.pitch h1{grid-area:1/1/2/-1;color:var(--black);align-self:start}
+.pitch>div{grid-area:1/2;margin-top:calc(var(--cap)*1.85)}
+.pitch p{font-size:1.25rem;line-height:1.4;margin-bottom:1.1em}
+.get{display:inline-block;background:var(--black);color:var(--white);border:0;font-family:inherit;font-weight:600;font-size:1.3rem;line-height:1.2;padding:1em 1.5em;text-decoration:none;cursor:pointer;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.get:hover{background:var(--white);color:var(--black)}
+.get:focus-visible{outline-offset:-7px}
+.note{font-size:1rem;margin:.9em 0 0!important}
+.graph{margin-top:8px}
+.graph canvas{display:block;width:100%;height:clamp(120px,15vh,200px)}
+.dial{background:var(--black);padding:22px var(--edge) 26px;display:grid;grid-template-columns:auto auto minmax(220px,1fr);gap:12px clamp(28px,5vw,80px);align-items:center}
+.num{font-size:1rem;color:var(--ash)}
+.num b{display:block;font-size:clamp(2.2rem,4vw,3.3rem);line-height:1.05;font-weight:600;color:var(--white);font-variant-numeric:tabular-nums}
+.dial label{display:block;font-weight:600}
+.dial input{width:100%;height:32px;accent-color:var(--red);cursor:pointer;margin:0}
+.dial small{display:block;font-size:.95rem;color:var(--ash)}
+
+main section{padding:clamp(64px,10vw,140px) var(--edge)}
+.show{padding-top:clamp(56px,8vw,110px)!important}
+.shots{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(36px,5vw,72px) 24px;margin:0}
+.shots figure{margin:0;grid-column:1/-1}
+.shots figure:nth-child(2){grid-column:1/8}
+.shots figure:nth-child(3){grid-column:8/-1;align-self:end}
+.shots img{display:block;width:100%;height:auto;border:1px solid #3a3032}
+.shots figcaption{padding-top:14px;color:var(--ash);max-width:60ch}
+.shots strong{color:var(--white);font-weight:600}
+
+.does{background:var(--coal)}
+.group{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.6fr);gap:20px clamp(28px,5vw,90px);padding:clamp(26px,3vw,40px) 0;border-top:2px solid var(--red)}
+.group>h3{font-size:1.6rem}
+.group dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 48px}
+.group dt{font-weight:600}
+.group dd{margin:0;color:var(--ash)}
+
+.honest{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px clamp(32px,7vw,120px)}
+.honest h2{grid-column:1/-1;margin-bottom:0}
+.honest ul,.trust ul{margin:0;padding-left:1.1em}
+.honest li,.trust li{margin-bottom:.8em;padding-left:.2em;max-width:60ch}
+li::marker{color:var(--hot)}
+
+.start{background:var(--red)}
+.start h2{color:var(--black)}
+.start ol{list-style:none;counter-reset:s;margin:0 0 44px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:32px 36px}
+.start li{counter-increment:s}
+.start li::before{content:counter(s);display:block;font-size:4rem;line-height:1;font-weight:700;color:var(--black);margin-bottom:.12em}
+.start h3{margin-bottom:.2em}
+.start p{margin:0}
+
+.trust{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px clamp(32px,7vw,120px)}
+.trust h2{align-self:start}
+details{border-bottom:1px solid #3a3032}
+summary{cursor:pointer;padding:18px 0;font-size:1.25rem;font-weight:600}
+details p{color:var(--ash);padding-bottom:6px}
+footer{padding:34px var(--edge) 48px;border-top:1px solid #3a3032;color:var(--ash);font-size:1rem;display:flex;flex-wrap:wrap;gap:12px 36px}
+#said{min-height:1.5em}
+
+@media(max-width:860px){
+ .pitch,.group,.honest,.trust{grid-template-columns:minmax(0,1fr)}
+ .pitch{--cap:min(16.5vw,96px)}.pitch h1,.pitch>div{grid-area:auto}.pitch>div{margin-top:26px}
+ .shots figure:nth-child(n){grid-column:1/-1}
+ .top a:not(.keep){display:none}
+ .dial{grid-template-columns:1fr 1fr}.dial>div:last-child{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <nav class="top" aria-label="Головне меню">
+    <img src="img/logo.svg" alt="Sharix Optimization" width="52" height="52">
+    <a href="#does">Що вміє</a>
+    <a href="#start">Як почати</a>
+    <a href="#ask">Питання</a>
+    <a class="keep" href="https://github.com/vityasharnenkov-dev/sharix_optimization">Код на GitHub</a>
+  </nav>
+  <div class="pitch">
+    <h1>{{Рівний кадр у~CS2}}</h1>
+    <div>
+      <p>Sharix Optimization налаштовує Windows, драйвер NVIDIA і CS2, щоб гра рідше смикалась. Показує кожну зміну й дає її повернути.</p>
+      <a class="get" data-get href="https://github.com/vityasharnenkov-dev/sharix_optimization/raw/main/Sharix%20Optimization.exe">Завантажити безкоштовно</a>
+      <p class="note" data-note>Для Windows 10 і 11, 64-біт, пів мегабайта. Без реєстрації та реклами.</p>
+    </div>
+  </div>
+  <div class="graph"><canvas id="g" role="img" aria-label="Графік часу кадру: рівна лінія з піками там, де гра смикається"></canvas></div>
+  <div class="dial">
+    <div class="num"><b id="avg">0</b>середній FPS</div>
+    <div class="num"><b id="low">0</b>1% low</div>
+    <div>
+      <label for="r">Посунь і подивись, що роблять ривки</label>
+      <input id="r" type="range" min="0" max="100" value="55">
+      <small>Середній FPS майже не змінюється, а 1% low падає. Саме його ти відчуваєш у перестрілці. Це схема, а не замір програми.</small>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="show" aria-label="Знімки програми">
+    <div class="shots">
+      <figure><img src="img/overview.jpg" width="1320" height="860" alt="Огляд: відсоток увімкнених твіків і навантаження кожного ядра"><figcaption><strong>Спершу показує, потім змінює.</strong> Видно, що вже ввімкнено, чого бракує і чим зайняте кожне ядро процесора.</figcaption></figure>
+      <figure><img src="img/games.jpg" width="1320" height="860" loading="lazy" alt="Ігри: ліміт FPS, роздільність і масштабування для CS2"><figcaption><strong>CS2 без зайвих меню.</strong> Ліміт FPS, 4:3 на весь екран і масштабування відеокартою в одному місці.</figcaption></figure>
+      <figure><img src="img/driver.jpg" width="1320" height="860" loading="lazy" alt="Драйвер: вибір частин драйвера NVIDIA"><figcaption><strong>Чистий драйвер NVIDIA.</strong> Прямо з їхнього сайту, з перевіркою підпису, без зайвих частин.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="does" id="does">
+    <h2>{{Що вміє}}</h2>
+    <div class="group"><h3>Для гри</h3><dl>
+      <div><dt>Профілі ігор</dt><dd>Готова графіка для CS2, Valorant, Fortnite, Dota 2, PUBG, Apex і Hogwarts Legacy.</dd></div>
+      <div><dt>Резерв ядер</dt><dd>Поки йде гра, браузер і Discord працюють лише на вибраних ядрах.</dd></div>
+      <div><dt>Відеокарта й мишка на різних ядрах</dt><dd>Програма міряє затримки й сама підбирає ядра.</dd></div>
+      <div><dt>Готовність до FACEIT</dt><dd>Перевіряє Secure Boot, TPM, IOMMU та інші вимоги античита.</dd></div>
+    </dl></div>
+    <div class="group"><h3>Для Windows</h3><dl>
+      <div><dt>Твіки з поверненням</dt><dd>Живлення, таймер, пріоритети, фонові служби, телеметрія.</dd></div>
+      <div><dt>Плани живлення</dt><dd>Створюй свої, додавай із файлу, видаляй зайві.</dd></div>
+      <div><dt>Процеси й автозапуск</dt><dd>Видно, що навантажує ПК, і це можна зупинити.</dd></div>
+      <div><dt>Повне видалення програм</dt><dd>Разом із залишками в папках, реєстрі та службах.</dd></div>
+    </dl></div>
+    <div class="group"><h3>Щоб розібратися</h3><dl>
+      <div><dt>Тести затримки</dt><dd>Драйвери, ядра, таймер і пам'ять, з порівнянням до й після.</dd></div>
+      <div><dt>Перевірка інтернету</dt><dd>Втрати, пінг під навантаженням і пінг до серверів CS2.</dd></div>
+      <div><dt>Збої заліза</dt><dd>Показує помилки процесора й раптові перезавантаження за 14 днів.</dd></div>
+      <div><dt>Журнал змін</dt><dd>Що, коли й з якого значення змінилось, і чи могло це вплинути на FPS.</dd></div>
+    </dl></div>
+  </section>
+
+  <section class="honest">
+    <h2>{{Скільки це дасть FPS}}</h2>
+    <div>
+      <p>Залежить від ПК. На чистій системі з правильними налаштуваннями різниця може бути майже непомітна. На ПК, де у фоні працює десяток програм, ривків зазвичай стає менше.</p>
+      <p>Тому ми не обіцяємо цифру. Зроби бенчмарк до і після, запиши обидва результати в журнал, і програма порівняє їх.</p>
+    </div>
+    <div>
+      <h3>Що зазвичай впливає найбільше</h3>
+      <ul>
+        <li>Стабільний розгін: через помилки процесора гра вилітає, і жоден твік цього не виправить.</li>
+        <li>Закриті браузер, запис і стрім.</li>
+        <li>Пам'ять на своїй швидкості, з увімкненим XMP або EXPO.</li>
+        <li>Нижча роздільність, якщо слабке місце відеокарта.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="start" id="start">
+    <h2>{{Як почати}}</h2>
+    <ol>
+      <li><h3>Завантаж і запусти</h3><p>Встановлення немає. Windows попросить права адміністратора.</p></li>
+      <li><h3>Створи точку відновлення</h3><p>Вона в розділі «Виправлення». Це запасний вихід.</p></li>
+      <li><h3>Натисни «Оптимізувати»</h3><p>Побачиш список змін і підтвердиш його.</p></li>
+      <li><h3>Перезавантаж і порівняй</h3><p>Повтори бенчмарк і запиши результат у журнал.</p></li>
+    </ol>
+    <a class="get" data-get href="https://github.com/vityasharnenkov-dev/sharix_optimization/raw/main/Sharix%20Optimization.exe">Завантажити безкоштовно</a>
+    <p class="note" id="said" role="status"></p>
+  </section>
+
+  <section class="trust" id="ask">
+    <h2>{{Питання}}</h2>
+    <div>
+      <details open><summary>Чому Windows показує попередження?</summary><p>Програма ще не має платного цифрового підпису, тому SmartScreen її не знає. Увесь код відкритий на GitHub: його можна прочитати й зібрати програму самому.</p></details>
+      <details><summary>Чи можна все повернути?</summary><p>Твіки вимикаються в самій програмі, і старе значення повертається. Назавжди видаляються лише файли, які ти сам вибрав у розділі «Очищення». Залишки програм ідуть у Кошик, а реєстр перед видаленням зберігається в копію.</p></details>
+      <details><summary>Чи не заблокують за неї акаунт?</summary><p>Програма не читає й не змінює пам'ять гри. Вона міняє налаштування Windows, драйвера й файли налаштувань ігор. Резерв ядер звертається до процесу гри, щоб дати йому ядра, і без тебе не вмикається. Гарантій за чужі античити ніхто дати не може, тож якщо сумніваєшся, резерв не вмикай.</p></details>
+      <details><summary>Чи збирає вона дані?</summary><p>Ні. Програма звертається в інтернет, лише коли ти відкриваєш драйвери або запускаєш перевірку мережі: до NVIDIA, Cloudflare і Valve.</p></details>
+      <details><summary>А якщо в мене AMD або Intel?</summary><p>Процесор підходить будь-який. Розділ драйверів і масштабування працюють лише з відеокартами NVIDIA, решта не залежить від відеокарти.</p></details>
+      <details><summary>Вона справді безкоштовна?</summary><p>Так, зараз усі функції безкоштовні.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer><span>Sharix Optimization, 2026</span><a href="https://github.com/vityasharnenkov-dev/sharix_optimization/issues">Повідомити про проблему</a><span>Не пов'язано з Valve, NVIDIA, Microsoft чи FACEIT.</span></footer>
+
+<script>
+(function(){
+  // frame-time line: the same game, more or fewer slow frames
+  var c=document.getElementById('g'),x=c.getContext('2d'),r=document.getElementById('r'),N=600,seed=7;
+  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  var base=[],spike=[],i;for(i=0;i<N;i++){base.push(3.1+rnd()*.55);spike.push(0)}
+  for(i=0;i<15;i++){var at=Math.floor((i+.25+rnd()*.5)*N/15);spike[at]=.45+rnd()*.55;spike[at+1]=spike[at]*.35}
+  var shown=matchMedia('(prefers-reduced-motion:reduce)').matches?1:0;
+  function frames(){var k=r.value/100;return base.map(function(b,i){return b+spike[i]*k*15})}
+  function draw(){
+    var f=frames(),w=c.clientWidth,h=c.clientHeight,d=window.devicePixelRatio||1;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+    var y=function(ms){return h-14-(ms/19)*(h-26)},end=Math.max(2,Math.floor(N*shown));
+    x.beginPath();x.moveTo(0,h);for(var i=0;i<end;i++)x.lineTo(i/(N-1)*w,y(f[i]));x.lineTo((end-1)/(N-1)*w,h);x.closePath();x.fillStyle='#000';x.fill();
+    x.beginPath();for(i=0;i<end;i++)x.lineTo(i/(N-1)*w,y(f[i]));x.strokeStyle='#fff';x.lineWidth=w<700?2:3;x.lineJoin='miter';x.miterLimit=3;x.stroke();
+    var s=f.slice().sort(function(a,b){return b-a}),n=Math.round(N/100),sum=function(a){return a.reduce(function(p,q){return p+q},0)};
+    document.getElementById('avg').textContent=Math.round(1000*N/sum(f));document.getElementById('low').textContent=Math.round(1000*n/sum(s.slice(0,n)));
+  }
+  r.addEventListener('input',function(){shown=1;draw()});addEventListener('resize',draw);
+  var t0;function run(t){t0=t0||t;var p=Math.min(1,(t-t0)/1100);if(shown<1){shown=1-Math.pow(1-p,3);if(p===1)shown=1;draw();if(shown<1)requestAnimationFrame(run)}}
+  draw();if(shown<1)requestAnimationFrame(run);
+
+  // an .exe is useless on a phone: offer to send the link to the PC instead
+  if(!/Windows NT/.test(navigator.userAgent)){
+    var url=location.href.split('#')[0],said=document.getElementById('said');
+    document.querySelectorAll('[data-get]').forEach(function(a){
+      a.textContent='Надіслати посилання на ПК';a.setAttribute('role','button');
+      a.addEventListener('click',function(e){e.preventDefault();
+        if(navigator.share)navigator.share({title:document.title,url:url}).catch(function(){});
+        else if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){said.textContent=a.textContent='Посилання скопійовано'});
+        else prompt('Скопіюй посилання:',url)})});
+    document.querySelector('[data-note]').textContent='Програма працює на Windows 10 і 11. Відкрий цю сторінку на комп\'ютері.';
+  }
+})();
+</script>
+</body>
+</html>
