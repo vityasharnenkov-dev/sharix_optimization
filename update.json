@@ -1,8 +1,8 @@
 {
-    "version":  "1.6.0",
-    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.6.0/Sharix%20Optimization.exe",
-    "sha256":  "99A5BB9E6BDFD0EE4E3C19C3A0E2C9776D409DB68BBC0BAABD01414FE7FE77B8",
-    "size":  920576,
-    "notes":  "Бенчмарк у самій CS2 однією кнопкою та по повторах матчів",
-    "signature":  "y3F6Gm23jjNEp2izg++n6hu0jy4Oz/NU/lB7xOiG7AqYTK9lZ1XrDC4bnppfRyTITg9wYX65iJ4oKClU1ivH/kqPAjwvYbqgb7wu9voxB/CmbI+/p2YS3XNU3Z5TS+9mLuM3HtWEK6sNN7vmOq5uArBRSNPwLbBH9GW8lZYW/PcXPrrbCRa9VeJRghDg2LUCxzR1U6glgiaOIpTlMV4IHGMF3gVIsoEN+OGHNoIyYnQWCcyPi40HU+bx+nwzCKi2ngSB+ZwlQaQ8SoaNyImzhjpXYq2/J+q5Lrk5dgjoj4wEC+ZTPMf5vepgshUdCL2XYsRXK05hrevyzpimpQVF/DXG/vJ7UmADmVmBYl3J4G6okYeQ5jqn42FPXxfbvRj/H3qn0I8+lYpF53DjVGf16WemuCs8m4I1MIFyIZMiy95W3rkb/cfALYyBM6xV+1a1QI3n6E15jcEFQFyVlrUsDwfg8oY59G2x+p8d+fCYRsjCp8lMAegZDcqRNTh/24XJ"
+    "version":  "1.7.0",
+    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.7.0/Sharix%20Optimization.exe",
+    "sha256":  "265617A6A3649D8E9AE10064AF6A740462325CBD056BF153C18A2F5FE9F356B6",
+    "size":  929792,
+    "notes":  "Ігровий тест став точнішим і ближчим до CS2, з порівнянням до і після",
+    "signature":  "EMqNF9onUjZEfZV1GlxIISiph1WrWQm8tzgPEpvGA8iR3iOaLfb8LHCDcBQ59FcZJYAA6NrEwMNStYEaBkbtffcvDU3N+Ho6OmMbbVmt1jUDbtM3cfEvf3/29Xdur8lbWHGjteWdVToyDdcolrHh88KqOgt2J88k2nfRlk+KyxjtgvT16f7ZsC/nbWEOV4tzLyrKXE3TpAM3fJ5wGuItL9znjaATuTXTVS+YTCBhCJZXh1TCKzZxWbLZTF8+M/IQawl8bM/AfqiEOsRSyEDuGppKM9uO/DPIIBE0koA/dYL8/4cqSvS9GHbJp8AIblLiwE8ReSmN/fc7qSviVhmLzQ5c9gUXCStGenM/iJgcf3kdiu9JPamWe6x6Net4xqHPixsYqKs35eXbWq7ZWv9Xaxy1/MFKgknru9iPGTMlNFnmrVwv98fIUn6d0I77pjOgBjBVpPHO1/D9eV1DljEvZuh71hkF2HE73xNgxKEnxhCyLxJWolvlOj+UpJUnMG7n"
 }
