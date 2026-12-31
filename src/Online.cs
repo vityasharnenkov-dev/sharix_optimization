@@ -1,4 +1,4 @@
-// Discord sign-in through Supabase (PKCE, the answer comes back to this PC) and the public FPS rating.
+﻿// Discord sign-in through Supabase (PKCE, the answer comes back to this PC) and the public FPS rating.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -142,7 +142,7 @@ namespace Sharix
             else
             {
                 var t = Two(Online.Nick, "Ти увійшов через Discord"); t.Margin = new Thickness(0, 0, 16, 0); var r = new StackPanel { Orientation = Orientation.Horizontal };
-                var del = Btn("Видалити мої результати", false, async () => { if (MessageBox.Show(this, "Видалити з рейтингу всі твої результати? Повернути їх не можна.", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return; bool ok = await Work("Видаляю…", Online.DeleteMine, ""); if (ok) { await Go("Рейтинг"); Say("Твої результати видалено."); } }); del.Margin = new Thickness(0, 0, 10, 0); r.Children.Add(del);
+                var del = Btn("Видалити мої результати", false, async () => { if (Msg.Show(this, "Видалити з рейтингу всі твої результати? Повернути їх не можна.", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return; bool ok = await Work("Видаляю…", Online.DeleteMine, ""); if (ok) { await Go("Рейтинг"); Say("Твої результати видалено."); } }); del.Margin = new Thickness(0, 0, 10, 0); r.Children.Add(del);
                 r.Children.Add(Btn("Вийти", false, async () => { await Work("Виходжу…", Online.SignOut, ""); await Go("Рейтинг"); Say("Ти вийшов."); })); p.Children.Add(Row(null, t, r));
                 p.Children.Add(H("Додати свій результат")); var last = await Task.Run(() => Journal.Read().LastOrDefault(x => x.Avg > 0)); var line = new StackPanel { Orientation = Orientation.Horizontal }; Func<string, double, TextBox> box = (s, v) => { var l = Text(s, 14, "Muted"); l.VerticalAlignment = VerticalAlignment.Center; l.Margin = new Thickness(0, 0, 8, 0); line.Children.Add(l); var b = new TextBox { Width = 80, Margin = new Thickness(0, 0, 14, 0), Text = v > 0 ? v.ToString("0.#") : "" }; System.Windows.Automation.AutomationProperties.SetName(b, s); line.Children.Add(b); return b; };
                 var av = box("Середній FPS", last == null ? 0 : last.Avg); var lo = box("1% low", last == null ? 0 : last.Low);
@@ -150,7 +150,7 @@ namespace Sharix
                 {
                     double a, l; if (!double.TryParse(av.Text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out a) || !double.TryParse(lo.Text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out l) || a < 10 || l < 5 || a > 2000 || l > a) { Say("Введи обидва числа, наприклад 420 і 210."); return; }
                     var s = new Score1 { Game = rateGame, Avg = Math.Round(a, 1), Low = Math.Round(l, 1), Cpu = pc.Cpu, Gpu = pc.Gpu, Ram = pc.Ram, Res = rateGame == "Counter-Strike 2" ? pc.Res : "" };
-                    if (MessageBox.Show(this, "Додати в рейтинг? Це побачать усі.\n\n" + Online.Nick + ", " + s.Game + "\nСередній " + s.Avg + ", 1% low " + s.Low + "\n" + s.Cpu + "\n" + s.Gpu + "\n" + s.Ram + (s.Res == "" ? "" : "\n" + s.Res), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    if (Msg.Show(this, "Додати в рейтинг? Це побачать усі.\n\n" + Online.Nick + ", " + s.Game + "\nСередній " + s.Avg + ", 1% low " + s.Low + "\n" + s.Cpu + "\n" + s.Gpu + "\n" + s.Ram + (s.Res == "" ? "" : "\n" + s.Res), Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                     bool ok = await Work("Надсилаю…", () => Online.Add(s), ""); if (ok) { await Go("Рейтинг"); Say("Результат додано."); }
                 })); var it = Two(rateGame, pc.Cpu + ", " + pc.Gpu + (rateGame == "Counter-Strike 2" && pc.Res != "" ? ", " + pc.Res : "")); it.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, it, line));
             }

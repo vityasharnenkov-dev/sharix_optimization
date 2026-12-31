@@ -248,6 +248,11 @@ namespace Sharix
             Journal.Tweak(t, false, before); Log("OFF  " + t.Id + "  " + t.Title);
         }
 
+        // exactly the saved value, or nothing when there was nothing
+        public static void Restore(Saved s)
+        {
+            var p = s.Id.Split(new[] { '|' }, 3); if (p.Length != 3) throw new Exception("пошкоджений запис"); var kind = (RegistryValueKind)s.Kind; if (s.Existed) { WriteValue(p[0], p[1], p[2], Decode(s.Data, kind), kind); return; } WriteValue(p[0], p[1], p[2], null, RegistryValueKind.String); if (s.CreatedFrom != null) PruneEmpty(p[0], p[1], s.CreatedFrom);
+        }
         static void ToDefault(Op o)
         {
             WriteValue(o.Hive, o.Path, o.Name, o.Default, o.Kind);

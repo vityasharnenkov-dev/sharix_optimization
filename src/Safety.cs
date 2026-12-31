@@ -1,4 +1,4 @@
-// A Windows restore point is made before anything on the PC is changed. Without one the change does not start, unless the user agrees.
+﻿// A Windows restore point is made before anything on the PC is changed. Without one the change does not start, unless the user agrees.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -82,7 +82,7 @@ namespace Sharix
         void SafetySetup()
         {
             Safety.Tell = s => Dispatcher.BeginInvoke(new Action(() => Say(s)));
-            Safety.Ask = why => (bool)Dispatcher.Invoke(new Func<bool>(() => MessageBox.Show(this, "Точку відновлення Windows не створено: " + why + ".\n\nЯкщо продовжити, повернути систему цілком не вийде. Лишиться тільки скасування в самій програмі.\n\nЗробити зміну без точки?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes));
+            Safety.Ask = why => (bool)Dispatcher.Invoke(new Func<bool>(() => Msg.Show(this, "Точку відновлення Windows не створено: " + why + ".\n\nЯкщо продовжити, повернути систему цілком не вийде. Лишиться тільки скасування в самій програмі.\n\nЗробити зміну без точки?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes));
         }
         async Task PointsPart(StackPanel p)
         {

@@ -11,6 +11,7 @@ try {
 powershell -NoProfile -ExecutionPolicy Bypass -File "$root\src\build.ps1"; if ($LASTEXITCODE) { throw 'build failed' }
 $exe = "$root\Sharix Optimization.exe"; $tests = @(@('--selftest', "$env:TEMP\sharix-t0.txt"), @('--selftest2', "$env:TEMP\sharix-t1.txt", 'update')) | ForEach-Object { Start-Process $exe -ArgumentList $_ -PassThru }
 foreach ($p in $tests) { if (-not $p.WaitForExit(60000) -or $p.ExitCode) { throw 'self-test failed, nothing was published' } }
+Copy-Item $exe "$root\Sharix Setup.exe" -Force          # the same program: under this name it opens as the installer
 $secret = Get-ChildItem $root -Recurse -File | Where-Object { $_.Extension -notin '.exe', '.png', '.jpg' -and $_.FullName -notmatch '\\\.git\\' } | Select-String -Pattern '<D>[A-Za-z0-9+/=]{40}|<InverseQ>[A-Za-z0-9+/=]{40}|sb_secret_\w{8}|eyJ[\w-]{30,}\.eyJ' -List | Where-Object { $_.Path -ne $PSCommandPath }; if ($secret) { throw "secret found in $($secret.Path)" }
 powershell -NoProfile -ExecutionPolicy Bypass -File "$root\docs\build.ps1"
 $info = [ordered]@{ version = $Version; url = "$repo/v$Version/Sharix%20Optimization.exe"; sha256 = (Get-FileHash $exe).Hash; size = (Get-Item $exe).Length; notes = $Notes }

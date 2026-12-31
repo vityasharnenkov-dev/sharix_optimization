@@ -67,6 +67,7 @@ namespace Sharix
             foreach (var f in Directory.GetFiles(Path.GetDirectoryName(Exe), Path.GetFileName(Exe) + "*.old")) try { File.Delete(f); } catch (Exception) { }
             var last = Engine.Read("HKLM", Reg, "HelpersFrom") as string; if (last == Current.ToString()) return;
             try { if (TimerTask.Xml(TimerTask.OwnTask) != "") TimerTask.Install("SharixTimer.exe", TimerTask.OwnTask, "", false); int b = Cores.Background(); if (b > 0) Cores.Renew(b); } catch (Exception e) { Engine.Log("helpers: " + e.Message); }
+            if (Installer.Here && Installer.Installed) Installer.Register();
             using (var r = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = r.CreateSubKey(Reg)) k.SetValue("HelpersFrom", Current.ToString());
         }
     }

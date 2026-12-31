@@ -176,7 +176,7 @@ namespace Sharix
             if (job != "" || tuning) return;
             if (Process.GetProcessesByName("cs2").Length > 0) { Say("Спершу закрий CS2."); return; }
             var gpu = devs.FirstOrDefault(d => d.Kind == "Відеокарта"); int n = Hw.Cores - 1; bool disk = await Task.Run(() => Tune.UsbDisk());
-            if (MessageBox.Show(this, "Програма по черзі поставить відеокарту й мишку на кожне ядро і двічі заміряє затримки.\n\nТриває близько 5 хвилин. Весь цей час екран блиматиме, а мишка й клавіатура ненадовго відключатимуться. Рухай мишкою по колу до кінця.\n\nЗакрий ігри, браузер, запис і стрім, збережи роботу: через перезапуск відеокарти деякі програми можуть закритись."
+            if (Msg.Show(this, "Програма по черзі поставить відеокарту й мишку на кожне ядро і двічі заміряє затримки.\n\nТриває близько 5 хвилин. Весь цей час екран блиматиме, а мишка й клавіатура ненадовго відключатимуться. Рухай мишкою по колу до кінця.\n\nЗакрий ігри, браузер, запис і стрім, збережи роботу: через перезапуск відеокарти деякі програми можуть закритись."
                 + (disk ? "\n\nПідключено USB-диск, тому перевірю лише відеокарту. Щоб підібрати й мишку, витягни диск." : "") + "\n\nEsc зупиняє підбір і повертає як було. Почати?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             tuning = true; tuneStop = false; Installing = true; var bar = (UIElement)root.FindName("Nav"); bar.IsEnabled = false;
             var res = new List<KeyValuePair<string, TuneResult>>(); string end = "Підбір завершено.";

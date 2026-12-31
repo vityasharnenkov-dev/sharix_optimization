@@ -1,8 +1,8 @@
 {
-    "version":  "1.3.0",
-    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.3.0/Sharix%20Optimization.exe",
-    "sha256":  "E35AF3C1600AB4DDDA66A3B08B358874913DFF7C542EF89F8AF609FF2E539E51",
-    "size":  802304,
-    "notes":  "Перевірка перед бенчмарком, стан дисків та інструкції до помилок",
-    "signature":  "ipUIRcXygFZLQ5LILxIzkNjC2LZsD5mvXF9bbDBW7i/0IJPm5v3FdCvnaUDZDpof5UI8ssctBYN+MW6x8irdEtMDv6IL9j2s01hFz8zjh1j96TEjLaPLfM6ldooHBYVjkwpb1/dgNN3dyTn59QnkSV750db1gE2HV3ZTDHjjditK0J0SgVlIuZe34k92r4i4FbHWMCo4Y+ovMNFFP6wk2Lq5f9UEhk1+q9PNXCRJjFEDB7dnWT5JOy8AogX6S/Ma9o1x+OuJdmlevNB9MkHW8/ssofBFJIuWQX5NkJKSpl/h6ZgqHZyfdnOOaaV/1YpWwz7NOiF4WkiJRCOaBg3SbdPRRYcFx+HcpyLyhx9RsDQLphbQ8UDyfBY0+rZuDxWREmQX6PqMA1y/3Lj+HiyhoEqsk3CLWSMM1+ant81GUuHbwCTsLIPLQTg/c6CeX4sKPupAEqk8df7D7JhFaQSj7coM29zYcOKFymznbC5ssOSWO4m3hFkBUulyCODJQpN0"
+    "version":  "1.4.0",
+    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.4.0/Sharix%20Optimization.exe",
+    "sha256":  "25E80831BE65F97BA26BFA1A1C0E3FDAB03898C7E0D4790B35C59B90029DA9E4",
+    "size":  863232,
+    "notes":  "Інсталятор, нові вікна в стилі програми, кнопка «Вибрати все»",
+    "signature":  "drWBf6NWVtVhImioa/9LIidUCehFwTOvsAcOd3q2pvIzNWt/7BOj9FWXdTXMUVgSQWAUoJLW/vGYbC+qm2SRZvJhYvyaoK+s77BdAJRy8PRZn5IYV8WIx0nxSj0zzInMWWV2KF/lmK+gUozvEddWpMAFX2idxrXR2wbGCa7FtnZsHLwoDp87USc8Pf8wETxL5h/Ktj6zOjIYXTvWL0A8WbrrwdqFNK8FyOXNmLYJrc7eMvwPGeD2Xlwemeh+Hnzn8dtrjsXttRz9zjxBr2nlbGu3xkvKDUqJzaxZQlV9imK75Zpn9FjyKAnt4kST1mCDL9ke7oKnxpBNsnzRJq10dvMkGC8oIEQAcpjC1/5Lb5BtZfkd3KBAQC+h/YEF+N58KWKY4FW8Cc5oB/HiPEuO5HqVbGHZHv0xx3eUsxWl53M/tdpNuah7In1tDGM1Mje0gQzt/CPTfFgfXPfL6y19N20GXp3zggymUs3qB2G9frnMIqwloxNkV5Zh/Kg7GvgI"
 }

@@ -1,4 +1,4 @@
-// Stability tests that check every result: memory, processor (all cores or one by one), video chip and video memory. Also starts TestMem5.
+﻿// Stability tests that check every result: memory, processor (all cores or one by one), video chip and video memory. Also starts TestMem5.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -304,7 +304,7 @@ uint H(uint i) { uint v = (i ^ seed) * 0x9E3779B1u; v ^= v >> 15; v *= 0x85EBCA7
         async Task StressRun(IEnumerable<Plan1> list)
         {
             if (stressBusy) return; if (Process.GetProcessesByName("cs2").Length > 0) { Say("Спершу закрий CS2."); return; } if (Process.GetProcessesByName("TM5").Length > 0) { Say("Спершу закрий TestMem5."); return; } var l = list.ToList();
-            if (MessageBox.Show(this, (l.Count == 1 ? l[0].Name : "Усі тести по черзі") + ", " + (l.Count * stressMin) + " хв.\n\nПК буде сильно навантажений і нагріється, екран може підгальмовувати. Якщо розгін нестабільний, ПК може зависнути або перезавантажитись. Збережи роботу.\n\nТемпературу процесора ця програма не бачить: стеж за нею в HWiNFO. Почати?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (Msg.Show(this, (l.Count == 1 ? l[0].Name : "Усі тести по черзі") + ", " + (l.Count * stressMin) + " хв.\n\nПК буде сильно навантажений і нагріється, екран може підгальмовувати. Якщо розгін нестабільний, ПК може зависнути або перезавантажитись. Збережи роботу.\n\nТемпературу процесора ця програма не бачить: стеж за нею в HWiNFO. Почати?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             stressBusy = true; stressDone = new List<Run1>(); Stress.ForgetInterrupted();
             foreach (var x in l) { var p = x; stress = new Run1 { Name = p.Name, Seconds = stressMin * 60 }; await Go("Стрес-тест"); var r = stress; await Task.Run(() => Stress.Do(r, p.Body)); stressDone.Add(r); Journal.Add("Стрес-тест", p.Name, (r.Fail != null ? r.Fail.Message : r.Errors == 0 ? (r.Left > 0 ? "зупинено без помилок" : "без помилок") : "помилок: " + r.Errors + ". " + string.Join("; ", r.Bad.Take(4))) + ", " + (DateTime.Now - r.From).TotalMinutes.ToString("0.#") + " хв", 0, null); if (r.Stop && r.Errors == 0 && r.Fail == null) break; }
             stress = null; stressBusy = false; if (nav["Стрес-тест"].IsChecked == true) await Go("Стрес-тест"); Say(stressDone.All(r => r.Errors == 0 && r.Fail == null) ? "Тест закінчено, помилок немає." : "Тест закінчено, знайдено помилки.");

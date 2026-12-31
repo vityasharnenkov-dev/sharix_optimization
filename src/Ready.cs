@@ -1,4 +1,4 @@
-// Is the PC ready for a fair benchmark: background programs, load, power plan, and the same conditions as last time.
+﻿// Is the PC ready for a fair benchmark: background programs, load, power plan, and the same conditions as last time.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -54,17 +54,17 @@ namespace Sharix
             var top = Two(s.Bad == 0 ? "Усе готово, можна міряти" : "Зауважень: " + s.Bad, s.Bad == 0 ? "Умови чисті, результат буде чесний" : "Тест запуститься й так, але цифри можуть бути нижчі та стрибати"); top.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, top, Btn("Перевірити ще раз", false, async () => { ready = null; await Go("Бенчмарк"); })));
             foreach (var x in s.Items) { var two = Two(x.Title, x.Text); two.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, two, Text(x.Ok ? "готово" : "увага", 15, x.Ok ? "Good" : "Warn"))); }
             if (s.Close.Count == 0) return; p.Children.Add(H("Закрити перед тестом"));
-            foreach (var x in s.Close.Take(12)) { var a = x; var sw = new CheckBox { IsChecked = a.Check }; sw.Click += (o, e) => a.Check = sw.IsChecked == true; System.Windows.Automation.AutomationProperties.SetName(sw, a.Title); p.Children.Add(Row(sw, Two(a.Title, a.Name + ".exe"), Text(Mb(a.Bytes) + ", CPU " + a.Cpu.ToString("0.0") + "%", 14, "Ink"))); }
-            var b = Btn("Закрити вибране", false, async () =>
+            var boxes = new List<CheckBox>(); int first = p.Children.Count; foreach (var x in s.Close.Take(12)) { var a = x; var sw = new CheckBox { IsChecked = a.Check }; boxes.Add(sw); sw.Click += (o, e) => a.Check = sw.IsChecked == true; System.Windows.Automation.AutomationProperties.SetName(sw, a.Title); p.Children.Add(Row(sw, Two(a.Title, a.Name + ".exe"), Text(Mb(a.Bytes) + ", CPU " + a.Cpu.ToString("0.0") + "%", 14, "Ink"))); }
+            if (boxes.Count > 1) p.Children.Insert(first, AllRow(boxes, null)); var b = Btn("Закрити вибране", false, async () =>
             {
-                var sel = s.Close.Where(a => a.Check).ToList(); if (sel.Count == 0) { Say("Спершу вибери, що закрити."); return; } if (MessageBox.Show(this, "Закрити: " + string.Join(", ", sel.Select(a => a.Title)) + "?\n\nСпершу збережи роботу в них.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                var sel = s.Close.Where(a => a.Check).ToList(); if (sel.Count == 0) { Say("Спершу вибери, що закрити."); return; } if (Msg.Show(this, "Закрити: " + string.Join(", ", sel.Select(a => a.Title)) + "?\n\nСпершу збережи роботу в них.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                 var left = new List<string>(); await Work("Закриваю…", () => { foreach (var a in sel) if (!a.Close()) left.Add(a.Title); }, ""); ready = null; await Go("Бенчмарк"); Say(left.Count == 0 ? "Закрито." : "Не закрились самі (є незбережене або згорнулись у трей): " + string.Join(", ", left) + ".");
             }); b.Margin = new Thickness(0, 14, 0, 0); p.Children.Add(b);
         }
         // fresh check right before the run; false = the user decided to prepare first
         async Task<bool> ReadyToRun(bool game)
         {
-            Say("Перевіряю, чи ПК готовий…"); ready = await Task.Run(() => Ready.Check(game)); readyAt = DateTime.Now; if (ready.Bad == 0) return true; var a = MessageBox.Show(this, "ПК не зовсім готовий до чесного тесту:\n\n• " + string.Join("\n• ", ready.Items.Where(x => !x.Ok).Select(x => x.Title + ": " + x.Text)) + "\n\nЗапустити все одно?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes; if (!a) { await Go("Бенчмарк"); Say("Тест не запущено. Закрий зайве й спробуй ще раз."); } return a;
+            Say("Перевіряю, чи ПК готовий…"); ready = await Task.Run(() => Ready.Check(game)); readyAt = DateTime.Now; if (ready.Bad == 0) return true; var a = Msg.Show(this, "ПК не зовсім готовий до чесного тесту:\n\n• " + string.Join("\n• ", ready.Items.Where(x => !x.Ok).Select(x => x.Title + ": " + x.Text)) + "\n\nЗапустити все одно?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes; if (!a) { await Go("Бенчмарк"); Say("Тест не запущено. Закрий зайве й спробуй ще раз."); } return a;
         }
     }
 

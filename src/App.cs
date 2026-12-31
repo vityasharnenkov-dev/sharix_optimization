@@ -22,7 +22,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Sharix Optimization")]
 [assembly: AssemblyProduct("Sharix Optimization")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 namespace Sharix
 {
@@ -51,7 +51,7 @@ namespace Sharix
             ((Button)root.FindName("Renew")).Click += (a, b) => Restart();
             reboot.Click += (a, b) =>
             {
-                if (MessageBox.Show(this, "Перезавантажити ПК зараз? Збережи відкриті файли.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                if (Msg.Show(this, "Перезавантажити ПК зараз? Збережи відкриті файли.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                     Engine.Run("shutdown.exe", "/r /t 3", false);
             };
             Action<string, string, Func<Task<UIElement>>> add = (n, icon, f) => { pages[n] = f; icons.Add(icon); };
@@ -243,7 +243,7 @@ namespace Sharix
             {
                 var b = Btn("Оптимізувати", true, async () =>
                 {
-                    if (MessageBox.Show(this, "Буде ввімкнено:\n\n• " + string.Join("\n• ", todo.Select(t => t.Title)) + "\n\nСтарі значення збережуться. Продовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    if (Msg.Show(this, "Буде ввімкнено:\n\n• " + string.Join("\n• ", todo.Select(t => t.Title)) + "\n\nСтарі значення збережуться. Продовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                     var bad = new List<string>();
                     bool ran = await Work("Застосовую…", () => { using (Safety.Once("оптимізація")) foreach (var t in todo) try { Engine.Apply(t); } catch (Exception e) { bad.Add(t.Title + " (" + e.Message + ")"); Engine.Log("ERROR " + t.Id + " " + e); } }, "");
                     if (!ran) return; if (todo.Any(t => t.Reboot)) NeedReboot();
@@ -293,7 +293,7 @@ namespace Sharix
 
             p.Tag = live;
 
-            await UpdatePart(p); p.Children.Add(H("Цей ПК"));
+            InstallPart(p); await UpdatePart(p); p.Children.Add(H("Цей ПК"));
             foreach (var f in Hw.Facts)
             {
                 var k = Text(f[0], 14, "Muted"); k.Width = 130;
@@ -318,7 +318,7 @@ namespace Sharix
                     sw.Click += async (a, b) =>
                     {
                         bool on = st[t] != 2;
-                        if (on && t.Risk == "care" && MessageBox.Show(this, t.Title + "\n\n" + t.Text + "\n\nПродовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                        if (on && t.Risk == "care" && Msg.Show(this, t.Title + "\n\n" + t.Text + "\n\nПродовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                         { sw.IsChecked = st[t] == 1 ? (bool?)null : false; return; }
                         bool ok = await Work(on ? "Вмикаю: " + t.Title : "Вимикаю: " + t.Title, () => { if (on) Engine.Apply(t); else Engine.Undo(t); },
                             t.Title + (on ? ": увімкнено." : ": вимкнено.") + (t.Reboot ? " Запрацює після перезавантаження." : ""));
@@ -436,17 +436,17 @@ namespace Sharix
             p.Children.Add(H("Закрити перед грою"));
             var d = Text("Програми, які зараз займають пам'ять і процесор. Браузер із відео забирає 1% low найпомітніше.", 14, "Muted"); d.Margin = new Thickness(0, 0, 0, 10); p.Children.Add(d);
             if (apps.Count == 0) { p.Children.Add(Text("Нічого важкого не працює.", 15, "Muted")); return; }
-            foreach (var x in apps.Take(12))
+            var boxes = new List<CheckBox>(); int first = p.Children.Count; foreach (var x in apps.Take(12))
             {
-                var a = x; var sw = new CheckBox(); sw.Click += (s, e) => a.Check = sw.IsChecked == true;
+                var a = x; var sw = new CheckBox(); boxes.Add(sw); sw.Click += (s, e) => a.Check = sw.IsChecked == true;
                 System.Windows.Automation.AutomationProperties.SetName(sw, a.Title);
                 p.Children.Add(Row(sw, Two(a.Title, a.Name + ".exe"), Text(Mb(a.Bytes) + ", CPU " + a.Cpu.ToString("0.0") + "%", 14, "Ink")));
             }
-            var b = Btn("Закрити вибране", false, async () =>
+            p.Children.Insert(first, AllRow(boxes, null)); var b = Btn("Закрити вибране", false, async () =>
             {
                 var sel = apps.Where(a => a.Check).ToList();
                 if (sel.Count == 0) { Say("Спершу вибери, що закрити."); return; }
-                if (MessageBox.Show(this, "Закрити: " + string.Join(", ", sel.Select(a => a.Title)) + "?\n\nСпершу збережи роботу в них.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (Msg.Show(this, "Закрити: " + string.Join(", ", sel.Select(a => a.Title)) + "?\n\nСпершу збережи роботу в них.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                 var left = new List<string>();
                 await Work("Закриваю…", () => { foreach (var a in sel) if (!a.Close()) left.Add(a.Title); }, "");
                 await Go("Ігри");
@@ -600,12 +600,14 @@ namespace Sharix
         public static int Main(string[] a)
         {
             Hw.LoadCpu(); System.Net.ServicePointManager.SecurityProtocol = System.Net.SecurityProtocolType.Tls12; System.Net.ServicePointManager.DefaultConnectionLimit = 16; System.Net.ServicePointManager.Expect100Continue = false;
+            if (Installer.Wanted(a) || a.Contains("--uninstall")) return Installer.Start(a);
             if (a.Length == 2 && a[0] == "--selftest") return SelfTest(a[1]);
             if (a.Length >= 2 && a[0] == "--selftest2") return SelfTest2.Run(a[1], a.Length > 2 ? a[2] : null);
-            var app = new Application();
-            app.DispatcherUnhandledException += (s, e) => { Engine.Log("CRASH " + e.Exception); MessageBox.Show(e.Exception.Message, "Sharix Optimization"); e.Handled = true; };
+            var app = new Application(); Theme.Apply(app);
+            app.DispatcherUnhandledException += (s, e) => { Engine.Log("CRASH " + e.Exception); Msg.Show(e.Exception.Message, "Sharix Optimization"); e.Handled = true; };
             var w = new Shell();
-            if (a.Length == 2 && (a[0] == "--benchtest" || a[0] == "--benchfull")) w.Loaded += async (s, e) => { var o = new StringBuilder(); int bad = 0; try { await BenchTest.Live((n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; }, o, a[0] == "--benchfull"); } catch (Exception x) { o.AppendLine("FAIL " + x); bad++; } File.WriteAllText(a[1], o.ToString(), Encoding.UTF8); app.Shutdown(bad); };
+            if (a.Length == 2 && a[0] == "--dialogs") w.Loaded += async (s, e) => { try { await DialogTest.Shots(w, a[1], (x, f) => Snap(x, f)); } catch (Exception x) { Engine.Log("dialogs: " + x); } app.Shutdown(); };
+            else if (a.Length == 2 && (a[0] == "--benchtest" || a[0] == "--benchfull")) w.Loaded += async (s, e) => { var o = new StringBuilder(); int bad = 0; try { await BenchTest.Live((n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; }, o, a[0] == "--benchfull"); } catch (Exception x) { o.AppendLine("FAIL " + x); bad++; } File.WriteAllText(a[1], o.ToString(), Encoding.UTF8); app.Shutdown(bad); };
             else if (a.Length >= 2 && a[0] == "--shots") w.Loaded += async (s, e) => { if (a.Length > 2) await ShotRun(w, a[1], a[2]); else await Shots(w, a[1]); app.Shutdown(); };
             else w.Loaded += (s, e) => { w.Start(); w.Updates(); w.WatchDisks(); };
             return app.Run(w);
@@ -693,7 +695,7 @@ namespace Sharix
                     ck("nvidia profile restored", Nv.Snapshot() == nv0 && Nv.IsOn() == was); o.AppendLine("     nv before: " + nv0 + " / after: " + Nv.Snapshot());
                 }
                 else o.AppendLine("     nvidia profile not available");
-                BenchTest.Math1(ck); ck("fps cap replaced", Cs2.WithCap("a\r\nfps_max \"0\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"", 330) == "a\r\nfps_max \"330\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"");
+                BenchTest.Math1(ck); DialogTest.Run(ck); ck("fps cap replaced", Cs2.WithCap("a\r\nfps_max \"0\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"", 330) == "a\r\nfps_max \"330\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"");
                 ck("fps cap added", Cs2.GetCap(Cs2.WithCap("echo hi", 300)) == 300); ck("commented cap ignored", Cs2.GetCap("// fps_max \"400\"") == -1);
                 string v0 = "\"setting.defaultres\"\t\t\"1440\"\n\"setting.defaultresheight\"\t\t\"1080\"\n\"setting.fullscreen\"\t\t\"0\"\n\"setting.coop_fullscreen\"\t\t\"1\"\n\"setting.aspectratiomode\"\t\t\"1\"\n\"setting.mat_vsync\"\t\t\"0\"", v1 = Scale.WithMode(v0, 1280, 960, 240);
                 ck("cs2 mode edited, the rest kept", Scale.Value(v1, "defaultres") == "1280" && Scale.Value(v1, "defaultresheight") == "960" && Scale.Value(v1, "fullscreen") == "1" && Scale.Value(v1, "coop_fullscreen") == "0" && Scale.Value(v1, "aspectratiomode") == "0" && Scale.Value(v1, "mat_vsync") == "0" && v1.Length == v0.Length - 1); ck("screen modes", Scale.MaxHz(1920, 1080) >= 60 && Scale.MaxHz(1, 1) == 0);
@@ -704,7 +706,7 @@ namespace Sharix
                 try { TimerTask.On(); System.Threading.Thread.Sleep(1500); ck("timer task created", TimerTask.IsOn()); ck("timer process runs", Process.GetProcessesByName("SharixTimer").Length == 1); }
                 finally { TimerTask.Undo(null); TimerTask.PackTask = pack; TimerTask.OwnTask = own; }
                 System.Threading.Thread.Sleep(500); ck("timer process stopped", Process.GetProcessesByName("SharixTimer").Length == 0);
-                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Точки відновлення", "Останній результат", "Помилки дисків за 14 днів", "Файлова система", "Погане місце на диску", "Диск не відповідав", "Помилка ядра процесора: що робити", "Помилка шини FCLK: що робити", "Помилка PCI Express: що робити", "Апаратна помилка: що робити", "Раптові перезавантаження: що робити", "Збій відеодрайвера: що робити", "Вильоти програм: що робити", "Як зробити однаковий тест", "Готовність ПК", "Закрити перед тестом", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
+                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Точки відновлення", "Останній результат", "Встановлення", "Помилки дисків за 14 днів", "Файлова система", "Погане місце на диску", "Диск не відповідав", "Помилка ядра процесора: що робити", "Помилка шини FCLK: що робити", "Помилка PCI Express: що робити", "Апаратна помилка: що робити", "Раптові перезавантаження: що робити", "Збій відеодрайвера: що робити", "Вильоти програм: що робити", "Як зробити однаковий тест", "Готовність ПК", "Закрити перед тестом", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
                 var list = Catalog.Build(); ck("unique ids", list.Select(x => x.Id).Distinct().Count() == list.Count);
             }
             catch (Exception e) { ck("exception: " + e, false); }

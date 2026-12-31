@@ -181,27 +181,27 @@ namespace Sharix
         async Task<UIElement> Clean()
         {
             var list = await Task.Run(() => Care.List()); var p = Head("Очищення", "Звільняє місце на диску. FPS від цього не росте. Файли, які зараз зайняті, пропускаються.");
-            var sum = Text("", 15, "Ink"); Action count = () => sum.Text = "Вибрано " + Mb(list.Where(j => j.Check).Sum(j => j.Size)) + " з " + Mb(list.Sum(j => j.Size)); count(); p.Children.Add(sum);
+            var sum = Text("", 15, "Ink"); Action count = () => sum.Text = "Вибрано " + Mb(list.Where(j => j.Check).Sum(j => j.Size)) + " з " + Mb(list.Sum(j => j.Size)); count(); p.Children.Add(sum); var boxes = new List<CheckBox>(); int first = p.Children.Count;
             foreach (var g in list.GroupBy(j => j.Group))
             {
                 p.Children.Add(H(g.Key));
                 foreach (var x in g)
                 {
-                    var j = x; var sw = new CheckBox { IsChecked = j.Check }; sw.Click += (a, b) => { j.Check = sw.IsChecked == true; count(); }; System.Windows.Automation.AutomationProperties.SetName(sw, j.Title);
+                    var j = x; var sw = new CheckBox { IsChecked = j.Check }; boxes.Add(sw); sw.Click += (a, b) => { j.Check = sw.IsChecked == true; count(); }; System.Windows.Automation.AutomationProperties.SetName(sw, j.Title);
                     p.Children.Add(Row(sw, Two(j.Title, j.Sub), Text(Mb(j.Size), 15, "Ink")));
                 }
             }
-            var bs = new WrapPanel { Margin = new Thickness(0, 20, 0, 0) };
+            p.Children.Insert(first, new Border { Height = 12 }); p.Children.Insert(first + 1, AllRow(boxes, count)); var bs = new WrapPanel { Margin = new Thickness(0, 20, 0, 0) };
             var go = Btn("Очистити вибране", true, async () =>
             {
                 var sel = list.Where(j => j.Check && j.Size > 0).ToList(); if (sel.Count == 0) { Say("Нічого не вибрано або вже чисто."); return; }
-                if (MessageBox.Show(this, "Видалити назавжди " + Mb(sel.Sum(j => j.Size)) + "?\n\n• " + string.Join("\n• ", sel.Select(j => j.Title)), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                if (Msg.Show(this, "Видалити назавжди " + Mb(sel.Sum(j => j.Size)) + "?\n\n• " + string.Join("\n• ", sel.Select(j => j.Title)), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                 long freed = 0, skipped = 0; bool ok = await Work("Очищаю…", () => { foreach (var j in sel) { var r = Care.Clean(j); freed += r[0]; skipped += r[1]; } }, ""); await Go("Очищення");
                 if (ok) Say("Звільнено " + Mb(freed) + (skipped > 0 ? ". Пропущено файлів, які зараз використовуються: " + skipped + "." : "."));
             }); go.Margin = new Thickness(0, 0, 10, 0); bs.Children.Add(go);
             bs.Children.Add(Btn("Прибрати старі компоненти оновлень", false, async () =>
             {
-                if (MessageBox.Show(this, "Windows видалить замінені версії своїх компонентів. Це триває від 2 до 20 хвилин. Програму в цей час не закривай. Продовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (Msg.Show(this, "Windows видалить замінені версії своїх компонентів. Це триває від 2 до 20 хвилин. Програму в цей час не закривай. Продовжити?", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
                 Installing = true; try { await Work("Windows прибирає старі компоненти, зачекай…", () => { Safety.Before("очищення компонентів Windows"); Engine.Run("Dism.exe", "/Online /Cleanup-Image /StartComponentCleanup /Quiet /NoRestart", true); Engine.Log("component cleanup"); }, "Старі компоненти прибрано."); } finally { Installing = false; }
             })); p.Children.Add(bs); return p;
         }
@@ -219,7 +219,7 @@ namespace Sharix
                     sw.Click += async (s, e) =>
                     {
                         bool on = sw.IsChecked == true;
-                        if (!on && ac && MessageBox.Show(this, a.Title + " належить античиту. Без автозапуску гра може не пустити на сервер, поки не перезавантажиш ПК. Вимкнути?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) { sw.IsChecked = true; return; }
+                        if (!on && ac && Msg.Show(this, a.Title + " належить античиту. Без автозапуску гра може не пустити на сервер, поки не перезавантажиш ПК. Вимкнути?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) { sw.IsChecked = true; return; }
                         if (await Work("Змінюю…", () => Care.SetAuto(a, on), a.Title + (on ? ": запускатиметься з Windows." : ": більше не запускатиметься з Windows."))) a.On = on; else sw.IsChecked = a.On;
                     };
                     p.Children.Add(Row(sw, Two(a.Title, a.Cmd), ac ? Text("античит", 13, "Warn") : null));

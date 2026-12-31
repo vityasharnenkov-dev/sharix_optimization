@@ -215,7 +215,7 @@ namespace Sharix
         async Task RemoveApp(AppItem a)
         {
             string warn = Regex.IsMatch(a.Name, @"Visual C\+\+|\.NET|DirectX|WebView2", RegexOptions.IgnoreCase) ? "\n\nУвага: цей компонент потрібен іграм і програмам. Без нього вони можуть не запускатись." : Regex.IsMatch(a.Name, @"NVIDIA.*(драйвер|driver)|chipset|vanguard|anti-?cheat", RegexOptions.IgnoreCase) ? "\n\nУвага: це драйвер або античит. Без нього відеокарта чи деякі ігри не працюватимуть." : "";
-            if (MessageBox.Show(this, "Видалити «" + a.Name + "»?" + warn, Title, MessageBoxButton.YesNo, warn == "" ? MessageBoxImage.Question : MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            if (Msg.Show(this, "Видалити «" + a.Name + "»?" + warn, Title, MessageBoxButton.YesNo, warn == "" ? MessageBoxImage.Question : MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             if (a.Package != null) { bool ok = await Work("Видаляю " + a.Name + "…", () => Apps.RemoveStore(a), ""); if (ok) { await Go("Програми"); Say(a.Name + ": видалено разом із даними."); } return; }
             bool started = false; if (!await Work("Запускаю деінсталятор…", () => started = Apps.Start(a), "")) return;
             leaving = a; if (started) await Go("Програми"); else { await FindLefts(); if (lefts != null && lefts.Count > 0) Say("Деінсталятора вже немає. Можна прибрати те, що лишилось."); }
@@ -223,15 +223,15 @@ namespace Sharix
         UIElement LeftPage()
         {
             var a = leaving; var p = Head("Залишки", a.Name + (a.Exists ? ". Програма ще є у списку встановлених, тому нічого не позначено." : ". Програму видалено.") + " Папки підуть у Кошик, а реєстр спершу збережеться в копію.");
-            foreach (var x in lefts) { var i = x; var sw = new CheckBox { IsChecked = i.Check }; sw.Click += (s, e) => i.Check = sw.IsChecked == true; System.Windows.Automation.AutomationProperties.SetName(sw, i.Show); p.Children.Add(Row(sw, Two(i.Show, i.Note), null)); }
-            if (lefts.Count == 0) p.Children.Add(Text("Чисто, залишків немає.", 15, "Good"));
+            var boxes = new List<CheckBox>(); int first = p.Children.Count; foreach (var x in lefts) { var i = x; var sw = new CheckBox { IsChecked = i.Check }; boxes.Add(sw); sw.Click += (s, e) => i.Check = sw.IsChecked == true; System.Windows.Automation.AutomationProperties.SetName(sw, i.Show); p.Children.Add(Row(sw, Two(i.Show, i.Note), null)); }
+            if (boxes.Count > 1) p.Children.Insert(first, AllRow(boxes, null)); if (lefts.Count == 0) p.Children.Add(Text("Чисто, залишків немає.", 15, "Good"));
             var bs = new WrapPanel { Margin = new Thickness(0, 18, 0, 0) };
             if (lefts.Count > 0)
             {
                 var del = Btn("Видалити позначене", true, async () =>
                 {
                     var sel = lefts.Where(x => x.Check).ToList(); if (sel.Count == 0) { Say("Нічого не позначено."); return; }
-                    if (MessageBox.Show(this, "Видалити залишки програми «" + a.Name + "»: " + sel.Count + " шт.?\n\n" + string.Join("\n", sel.Take(12).Select(x => x.Show)) + (sel.Count > 12 ? "\n…" : ""), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                    if (Msg.Show(this, "Видалити залишки програми «" + a.Name + "»: " + sel.Count + " шт.?\n\n" + string.Join("\n", sel.Take(12).Select(x => x.Show)) + (sel.Count > 12 ? "\n…" : ""), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                     List<string> bad = null; await Work("Видаляю залишки…", () => bad = Apps.Remove(a, sel, true), ""); lefts = null; leaving = null; await Go("Програми");
                     Say(bad == null ? "Не вийшло." : bad.Count == 0 ? "Видалено. Копія реєстру: " + Apps.BackupDir : "Не видалилось (" + bad.Count + "), бо зайняте або захищене: " + string.Join("; ", bad.Take(3)));
                 }); del.Margin = new Thickness(0, 0, 10, 0); bs.Children.Add(del);

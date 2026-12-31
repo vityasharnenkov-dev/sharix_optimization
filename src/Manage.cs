@@ -115,7 +115,7 @@ namespace Sharix
                         bool lowp = a.Pri == ProcessPriorityClass.BelowNormal; var pr = Btn(lowp ? "Звичайний" : "Знизити", false, async () => { if (await Work("Змінюю…", () => Procs.Priority(a, lowp ? ProcessPriorityClass.Normal : ProcessPriorityClass.BelowNormal), a.Title + (lowp ? ": звичайний пріоритет." : ": поступається грі до наступного запуску."))) await Go("Процеси"); }); pr.ToolTip = "Пріоритет процесу"; pr.Margin = new Thickness(0, 0, 8, 0); right.Children.Add(pr);
                         right.Children.Add(Btn("Завершити", false, async () =>
                         {
-                            if (MessageBox.Show(this, "Завершити «" + a.Title + "»" + (a.Ids.Count > 1 ? ", " + a.Ids.Count + " процесів" : "") + "?\n\nНезбережене в ньому пропаде." + (Care.AntiCheat(a.Name) ? "\nЦе античит: гра може закритись." : "") + (a.Name == "explorer" ? "\nПанель завдань зникне й має з'явитися знову." : ""), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                            if (Msg.Show(this, "Завершити «" + a.Title + "»" + (a.Ids.Count > 1 ? ", " + a.Ids.Count + " процесів" : "") + "?\n\nНезбережене в ньому пропаде." + (Care.AntiCheat(a.Name) ? "\nЦе античит: гра може закритись." : "") + (a.Name == "explorer" ? "\nПанель завдань зникне й має з'явитися знову." : ""), Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                             int left = 0; bool ok = await Work("Завершую…", () => left = Procs.Kill(a), ""); await Go("Процеси"); if (ok) Say(left == 0 ? a.Title + ": завершено." : a.Title + ": частина процесів захищена й лишилась.");
                         }));
                     }
@@ -139,7 +139,7 @@ namespace Sharix
                 put(Btn("Зберегти у файл", false, async () => { var d = new SaveFileDialog { Filter = "План живлення (*.pow)|*.pow", FileName = Regex.Replace(a.Name, @"[^\w\- ]", "_") + ".pow" }; if (d.ShowDialog(this) == true) await Work("Зберігаю…", () => Plans.Export(a.Id, d.FileName), "План збережено: " + d.FileName); }));
                 if (!a.Active && !a.BuiltIn) put(Btn("Видалити", false, async () =>
                 {
-                    if (MessageBox.Show(this, "Видалити план «" + a.Name + "»? Копія лишиться у файлі .pow.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; string f = null; bool ok = await Work("Видаляю…", () => { f = Plans.Delete(a); Journal.Add("Живлення", "План видалено", a.Name + ". Копія: " + f, 0, null); }, ""); await Go("Живлення"); if (ok) Say("Видалено. Копія: " + f);
+                    if (Msg.Show(this, "Видалити план «" + a.Name + "»? Копія лишиться у файлі .pow.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; string f = null; bool ok = await Work("Видаляю…", () => { f = Plans.Delete(a); Journal.Add("Живлення", "План видалено", a.Name + ". Копія: " + f, 0, null); }, ""); await Go("Живлення"); if (ok) Say("Видалено. Копія: " + f);
                 }));
                 p.Children.Add(Row(null, two, r));
             }

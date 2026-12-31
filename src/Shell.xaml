@@ -25,6 +25,14 @@
           <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger>
         </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="Plain" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"/>
+    <Style x:Key="Tip" TargetType="ToolTip"><Setter Property="Foreground" Value="#F4F1F1"/><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="13"/><Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="#1D1A1B" BorderBrush="#5A1218" BorderThickness="1" CornerRadius="8" Padding="11,7"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="EditItem" TargetType="MenuItem"><Setter Property="Foreground" Value="#F4F1F1"/><Setter Property="FontSize" Value="14"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem"><Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="14,7"><ContentPresenter ContentSource="Header"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="#E30613"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+    <ContextMenu x:Key="EditMenu"><ContextMenu.Template><ControlTemplate TargetType="ContextMenu"><Border Background="#1D1A1B" BorderBrush="#5A1218" BorderThickness="1" CornerRadius="10" Padding="5" MinWidth="150"><ItemsPresenter/></Border></ControlTemplate></ContextMenu.Template>
+      <MenuItem Style="{StaticResource EditItem}" Command="Cut" Header="Вирізати"/><MenuItem Style="{StaticResource EditItem}" Command="Copy" Header="Копіювати"/><MenuItem Style="{StaticResource EditItem}" Command="Paste" Header="Вставити"/><MenuItem Style="{StaticResource EditItem}" Command="SelectAll" Header="Виділити все"/></ContextMenu>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="#E30613"/><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
@@ -80,7 +88,9 @@
 
     <Style TargetType="TextBox">
       <Setter Property="Background" Value="#0B0B0B"/><Setter Property="Foreground" Value="#F4F1F1"/><Setter Property="BorderBrush" Value="#5A4F50"/>
-      <Setter Property="CaretBrush" Value="#F4F1F1"/><Setter Property="Padding" Value="8,7"/><Setter Property="FontSize" Value="14"/>
+      <Setter Property="CaretBrush" Value="#F4F1F1"/><Setter Property="Padding" Value="8,7"/><Setter Property="FontSize" Value="14"/><Setter Property="SelectionBrush" Value="#E30613"/><Setter Property="ContextMenu" Value="{StaticResource EditMenu}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox"><Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8"><ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#A69F9F"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#FF2B36"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="10"/><Setter Property="MinWidth" Value="10"/><Setter Property="Background" Value="Transparent"/>
@@ -115,7 +125,7 @@
             <Button x:Name="Max" Style="{StaticResource Win}" Content="&#xE922;" ToolTip="Розгорнути"/>
             <Button x:Name="Quit" Style="{StaticResource Win}" Content="&#xE8BB;" ToolTip="Закрити"/>
           </StackPanel>
-          <Border Width="50" Height="50" CornerRadius="12" Background="#0B0A0A" BorderBrush="#E30613" BorderThickness="1.5" Margin="0,0,14,0">
+          <Border x:Name="LogoBox" Width="50" Height="50" CornerRadius="12" Background="#0B0A0A" BorderBrush="#E30613" BorderThickness="1.5" Margin="0,0,14,0">
             <Viewbox Width="38" HorizontalAlignment="Center" VerticalAlignment="Center"><Canvas Width="129" Height="100"><Path Fill="#FFFFFF" Data="M41.4,10 L24,10 L8,26 L8,41 L24,57 L70,57 L57.4,75 L8,75 L8,90 L65.1,90 L98,43 L30,43 L24,37 L24,31 L30,25 L51.9,25 Z"/><Path Fill="#FF1E2B" Data="M46.9,10 L65.1,10 L84,37 L102.9,10 L121.1,10 L100.8,39 L67.2,39 Z M95.8,53.9 L121.1,90 L102.9,90 L86.8,66.9 Z"/></Canvas></Viewbox>
           </Border>
           <StackPanel VerticalAlignment="Center">

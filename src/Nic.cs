@@ -1,4 +1,4 @@
-// Network card settings: everything the driver offers, with explanations, presets and an automatic way back when the link does not return.
+﻿// Network card settings: everything the driver offers, with explanations, presets and an automatic way back when the link does not return.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -146,7 +146,7 @@ namespace Sharix
             go = Btn("Застосувати", true, async () =>
             {
                 if (Process.GetProcessesByName("cs2").Length > 0) { Say("Спершу закрий CS2: зв'язок перерветься."); return; } var ch = c.Params.Where(x => nicWant.ContainsKey(x.Key)).Select(x => "• " + x.Title + ": " + x.Label(x.Now) + " → " + x.Label(nicWant[x.Key])).ToList();
-                if (MessageBox.Show(this, "Застосувати?\n\n" + string.Join("\n", ch.Take(20)) + (ch.Count > 20 ? "\n…" : "") + "\n\nІнтернет зникне на 5-15 секунд. Якщо зв'язок не повернеться, програма сама відновить старі значення.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; Installing = true; bool ok;
+                if (Msg.Show(this, "Застосувати?\n\n" + string.Join("\n", ch.Take(20)) + (ch.Count > 20 ? "\n…" : "") + "\n\nІнтернет зникне на 5-15 секунд. Якщо зв'язок не повернеться, програма сама відновить старі значення.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; Installing = true; bool ok;
                 try { ok = await Work("Застосовую й перезапускаю карту…", () => Nic.Apply(c, new Dictionary<string, string>(nicWant), Nic.Restart, () => Nic.WaitUp(c.Guid)), ""); } finally { Installing = false; } var said = status.Text; nicWant.Clear(); await Go("Мережа"); Say(ok ? "Готово, карта працює з новими налаштуваннями. Перевір пінг у вкладці «Перевірка»." : said);
             }); go.Margin = new Thickness(0, 0, 10, 0); var undo = Btn("Повернути як було", false, async () => { bool ok = await Work("Повертаю…", () => Nic.Undo(c), ""); var said = status.Text; nicWant.Clear(); await Go("Мережа"); Say(ok ? "Повернуто початкові налаштування карти." : said); }); undo.IsEnabled = Nic.HasBackup(c); var bs = new WrapPanel { Margin = new Thickness(0, 14, 0, 0) }; bs.Children.Add(go); bs.Children.Add(undo); p.Children.Add(bs); count();
             foreach (var g in new[] { Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther })
