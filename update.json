@@ -1,8 +1,8 @@
 {
-    "version":  "1.9.0",
-    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.9.0/Sharix%20Optimization.exe",
-    "sha256":  "D7F4549CF140D39409BA5A09B754500EFBCCFDBA19B091811AF8C843E9DBBCB9",
-    "size":  983040,
-    "notes":  "Перевірка кожного ядра процесора для PBO і Curve Optimizer: знаходить нестабільне ядро й радить, що змінити",
-    "signature":  "pRHkKvnMDiigoSzlpA/S7bSOLB5A1UnOaartPyU0na/FcKdV10lLwkprRqGNmcuEIOY+CimlmYofxa+FADexZDCGlZ4Q+pMM9AB3P0GexkB4Jdq5nsU7yvaoJEKgQlR1ZjUZYIOM8meoHtoCO9sC1Cvv8ucOyXvknvoB3QxoSu8NBAQ6973C2u3Lwu1iifnfr3PvFoxQmPp7Umm9oSMMMp2cmRGOcpIIg6LsvTc1/a5svE5u4StdFrR4wgTRFI+M2fT+DtUW25GsNGhgPAR7By9gmX9NZQRUHJx2wKAWroDujDuZqYWvoU7UaVT1VAYSl+YwA/Waec91ht0A5tAL2+BD9fISvH4eMnk4QXA/fBaBXTbL9x7UbdGnk84v60oU7L2B2rMECjuJE82k/cnHmf9Hqmh1DiPD7LL3FJPkw4j9OayUfE1o0XcrrUc04atH+IRJlxbwatk8rC4Ds/Btnrbke1Ss1SWn1KZ6YVgx63/FvR5A3v2gweuylD1YWH+S"
+    "version":  "1.10.0",
+    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.10.0/Sharix%20Optimization.exe",
+    "sha256":  "B63D8B54FC0B5683FFB7E594BD2D77263AC7410499EF51552B3AD28B86E2F160",
+    "size":  1016320,
+    "notes":  "Миша і клавіатура: видно, чи порт USB іде прямо в процесор, чи через чіпсет, і налаштування виробника відкриваються однією кнопкою",
+    "signature":  "161ZA9k2QNp/B71xXK2qcGbdpx12oPsfEJFfPlJIYAKFYebWa2wjY0eYgPkdrSajQowlucwKfoDTJ4L6FXbGH66O4RFa8YrHhpXwMUL/3lJ39D+HEOtpyH7bExw4BkoSyY1rZXpS9CEoml6+RmRkeY2YEEpAcRnaw3pKL6h5OVyLOQG931I4wiYAMge3qvVadRCIXDG79tKvg1w0MpJ8ciqWpqu+jQrmYZESmk3nd2M0p7FM/F3p5w8w1RE91WYgQRo2fTxnhB2OHqpvcEmHS4ZUynaI/E7RU7LtVCJWJ8l9JbrgsbXDWC70IKY+Q8rA975+9SvhjrOs9cyZ5EUxIou8VKyk0p1nVnbutmfBOmg8d93Dq5YUVHwIEVfErzF/fIBNnmFPu5jpkTh/bcx4NG0U1HJyo/cNYlnDcb2cT9p5NimtyAVoeXNVzsAa029Xylw67tmALKIvcxgJXZJGVucST/s8PhBkkx13YOu6Fumko8s6mTUty7kxIk1O9dhO"
 }
