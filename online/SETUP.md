@@ -12,20 +12,22 @@
    http://localhost:53682/callback
    ```
 
-## 2. Discord
+## 2. Google
 
-1. Зайди на https://discord.com/developers/applications і натисни **New Application**. Назва: Sharix Optimization.
-2. Відкрий **OAuth2 → Redirects** і додай адресу, де `ПРОЄКТ` це назва з адреси твого проєкту Supabase:
+1. Зайди на https://console.cloud.google.com, угорі вибери **New Project**. Назва: Sharix Optimization.
+2. Відкрий **Google Auth Platform → Get started**: назва програми, твоя пошта, **External**, ще раз пошта, згода з правилами, **Create**.
+3. **Clients → Create client → Web application**. У **Authorized redirect URIs** додай адресу, де `ПРОЄКТ` це назва з адреси твого проєкту Supabase:
 
    ```
    https://ПРОЄКТ.supabase.co/auth/v1/callback
    ```
 
-3. Там само скопіюй **Client ID** і **Client Secret**.
+4. Натисни **Create** і одразу скопіюй **Client ID** і **Client secret** або завантаж JSON: потім секрет повністю не показують.
+5. **Audience → Publish app**. Без цього увійти зможуть лише додані вручну тестові користувачі.
 
 ## 3. З'єднати їх
 
-У Supabase відкрий **Authentication → Sign In / Providers → Discord**, увімкни його, встав Client ID і Client Secret та збережи.
+У Supabase відкрий **Authentication → Sign In / Providers → Google**, увімкни його, встав Client ID і Client Secret та збережи.
 
 ## 4. Програма
 
@@ -38,10 +40,10 @@
 
 Ці два значення публічні, їх видно в кожній копії програми. Базу захищають правила зі `schema.sql`.
 
-**Нікому не давай і не клади в програму:** Client Secret від Discord, ключ `service_role` або `secret` і пароль бази.
+**Нікому не давай і не клади в програму:** Client secret від Google, ключ `service_role` або `secret` і пароль бази.
 
 ## Що варто знати
 
 - Безкоштовний проєкт Supabase засинає після тижня без запитів. Розбудити його можна кнопкою в Supabase.
 - FPS гравці вводять самі, тому результати можна підробити. Зайвий рядок видаляється в **Table Editor → results**.
-- Гравці бачать нік, FPS, процесор, відеокарту, пам'ять і роздільність. Пошта з Discord зберігається лише в Supabase і в рейтингу не показується.
+- Гравці бачать нік, FPS, процесор, відеокарту, пам'ять і роздільність. Нік гравець вигадує сам. Ім'я й пошта з Google зберігаються лише в Supabase і в рейтингу не показуються.

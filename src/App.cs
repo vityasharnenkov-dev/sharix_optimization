@@ -22,7 +22,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Sharix Optimization")]
 [assembly: AssemblyProduct("Sharix Optimization")]
-[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
 
 namespace Sharix
 {
@@ -633,7 +633,7 @@ namespace Sharix
         static async Task ShotRun(Shell w, string file, string name)
         {
             bool press = name == "Тести" || name == "Мережа";
-            OnlineTest.Mock mock = null; if (name == "Рейтинг" && !Online.Ready) { mock = new OnlineTest.Mock { Rows = OnlineTest.Fill }; Online.Url = mock.Url; Online.Key = "test"; }
+            OnlineTest.Mock mock = null; if (name == "Рейтинг") { mock = new OnlineTest.Mock { Rows = OnlineTest.Fill, Nick1 = "Player1" }; Online.Url = mock.Url; Online.Key = "test"; Online.Store = Path.Combine(Path.GetTempPath(), "sharix-shot-session.bin"); await Task.Run(() => Online.SignIn(x => OnlineTest.Browser(mock, x, "code=good-code-1"), System.Threading.CancellationToken.None)); }
             if (name == "Історія") { w.ShowBench("Історія"); name = "Бенчмарк"; } else if (name == "Бенчмарк") w.ShowBench("Тест");
             if (name == "Карта") { w.ShowNic(); name = "Мережа"; press = false; }
             if (name == "Чіпсет") { w.ShowChipset(); name = "Драйвер"; await w.Go(name); await Task.Delay(9000); } else await w.Go(name); await Task.Delay(500); var pg = (ContentControl)((Grid)w.Content).FindName("Page"); var body = (StackPanel)pg.Content;
