@@ -15,7 +15,7 @@ namespace Sharix
         public static int Run(string file, string part)
         {
             Journal.Off = true; var o = new StringBuilder(); int bad = 0; Action<string, bool> ck = (n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; };
-            try { if (part == "net") Internet(ck, o); else if (part == "lat") Latency(ck, o); else if (part == "cores") Reserve(ck, o); else if (part == "tune") TuneTest.Run(ck, o); else if (part == "apps") AppsTest.Run(ck, o); else if (part == "care") CareTest.Run(ck, o); else if (part == "manage") ManageTest.Run(ck, o); else if (part == "online") OnlineTest.Run(ck, o); else if (part == "drv") Drivers(ck, o); else if (part != null && File.Exists(part)) Package(ck, o, part); else ck("part", false); }
+            try { if (part == "net") Internet(ck, o); else if (part == "lat") Latency(ck, o); else if (part == "cores") Reserve(ck, o); else if (part == "tune") TuneTest.Run(ck, o); else if (part == "apps") AppsTest.Run(ck, o); else if (part == "care") CareTest.Run(ck, o); else if (part == "manage") ManageTest.Run(ck, o); else if (part == "online") OnlineTest.Run(ck, o); else if (part == "stress") StressTest.Run("cpu", ck, o); else if (part == "gpu") StressTest.Run("gpu", ck, o); else if (part == "drv") Drivers(ck, o); else if (part != null && File.Exists(part)) Package(ck, o, part); else ck("part", false); }
             catch (Exception e) { ck("exception: " + e, false); }
             File.WriteAllText(file, o.ToString(), Encoding.UTF8); return bad;
         }

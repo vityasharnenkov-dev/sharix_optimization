@@ -13,9 +13,9 @@ New-Item -ItemType Directory -Force $obj | Out-Null
 if ($LASTEXITCODE) { throw 'timer build failed' }
 & "$fw\csc.exe" /nologo /optimize /codepage:65001 /target:winexe /platform:x64 "/out:$obj\SharixCores.exe" "$src\Cores.cs" "$src\CpuSets.cs"
 if ($LASTEXITCODE) { throw 'cores build failed' }
-& "$fw\csc.exe" /nologo /optimize /codepage:65001 /target:winexe /platform:x64 "/out:$out\Sharix Optimization.exe" `
+& "$fw\csc.exe" /nologo /optimize /unsafe /codepage:65001 /target:winexe /platform:x64 "/out:$out\Sharix Optimization.exe" `
     "/win32manifest:$src\app.manifest" "/win32icon:$obj\app.ico" "/resource:$src\Shell.xaml,Shell.xaml" "/resource:$obj\SharixTimer.exe,SharixTimer.exe" "/resource:$obj\SharixCores.exe,SharixCores.exe" `
     "/lib:$fw\WPF" /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:UIAutomationTypes.dll /r:UIAutomationProvider.dll "/r:$fw\System.Xaml.dll" `
-    /r:System.Security.dll /r:System.Management.dll /r:Microsoft.VisualBasic.dll /r:System.ServiceProcess.dll /r:System.Web.Extensions.dll "$src\Engine.cs" "$src\Mech.cs" "$src\Game.cs" "$src\App.cs" "$src\CpuSets.cs" "$src\Driver.cs" "$src\Tests.cs" "$src\Online.cs" "$src\Apps.cs" "$src\Journal.cs" "$src\Manage.cs" "$src\Fixes.cs" "$src\Care.cs" "$src\Scale.cs" "$src\Tune.cs" "$src\Pages.cs" "$src\SelfTest2.cs"
+    /r:System.Security.dll /r:System.Management.dll /r:Microsoft.VisualBasic.dll /r:System.ServiceProcess.dll /r:System.Web.Extensions.dll "$src\Engine.cs" "$src\Mech.cs" "$src\Game.cs" "$src\App.cs" "$src\CpuSets.cs" "$src\Driver.cs" "$src\Tests.cs" "$src\Online.cs" "$src\Stress.cs" "$src\Apps.cs" "$src\Journal.cs" "$src\Manage.cs" "$src\Fixes.cs" "$src\Care.cs" "$src\Scale.cs" "$src\Tune.cs" "$src\Pages.cs" "$src\SelfTest2.cs"
 if ($LASTEXITCODE) { throw 'app build failed' }
 Get-Item "$out\Sharix Optimization.exe" | Select-Object Name, Length
