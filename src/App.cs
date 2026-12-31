@@ -108,7 +108,7 @@ namespace Sharix
             KeyDown += (a, b) => { if (b.Key == System.Windows.Input.Key.Escape && tuning) tuneStop = true; else if (b.Key == System.Windows.Input.Key.Escape && WindowStyle == WindowStyle.None) screen(false); };
             tick.Tick += (a, b) => { if (onTick != null && WindowState != WindowState.Minimized) onTick(); };
             SourceInitialized += (a, b) => { int on = 1; Native.DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref on, 4); };
-            Closing += (a, b) => { if (Installing) { b.Cancel = true; Say("Зачекай, поки закінчиться поточна дія, а потім закривай програму."); } else { ClockClosing(); CoreTest.Quit(); } };
+            Closing += (a, b) => { if (Installing) { b.Cancel = true; Say("Зачекай, поки закінчиться поточна дія, а потім закривай програму."); } else { ClockClosing(); CoreTest.Quit(); FastAlt.Quit(); } };
             Say("Кожна зміна зберігає старе значення, тож її можна вимкнути назад.");
         }
 
@@ -612,7 +612,7 @@ namespace Sharix
             if (a.Length == 2 && a[0] == "--dialogs") w.Loaded += async (s, e) => { try { await DialogTest.Shots(w, a[1], (x, f) => Snap(x, f)); } catch (Exception x) { Engine.Log("dialogs: " + x); } app.Shutdown(); };
             else if (a.Length == 2 && (a[0] == "--benchtest" || a[0] == "--benchfull")) w.Loaded += async (s, e) => { var o = new StringBuilder(); int bad = 0; try { await BenchTest.Live((n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; }, o, a[0] == "--benchfull"); } catch (Exception x) { o.AppendLine("FAIL " + x); bad++; } File.WriteAllText(a[1], o.ToString(), Encoding.UTF8); app.Shutdown(bad); };
             else if (a.Length >= 2 && a[0] == "--shots") w.Loaded += async (s, e) => { if (a.Length > 2) await ShotRun(w, a[1], a[2]); else await Shots(w, a[1]); app.Shutdown(); };
-            else w.Loaded += (s, e) => { w.Start(); w.Updates(); w.WatchDisks(); };
+            else w.Loaded += (s, e) => { w.Start(); w.Updates(); w.WatchDisks(); w.WatchAlt(); };
             return app.Run(w);
         }
 
@@ -701,7 +701,7 @@ namespace Sharix
                 BenchTest.Math1(ck); DialogTest.Run(ck); Cs2BenchTest.Run(ck); ck("fps cap replaced", Cs2.WithCap("a\r\nfps_max \"0\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"", 330) == "a\r\nfps_max \"330\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"");
                 ck("fps cap added", Cs2.GetCap(Cs2.WithCap("echo hi", 300)) == 300); ck("commented cap ignored", Cs2.GetCap("// fps_max \"400\"") == -1);
                 string v0 = "\"setting.defaultres\"\t\t\"1440\"\n\"setting.defaultresheight\"\t\t\"1080\"\n\"setting.fullscreen\"\t\t\"0\"\n\"setting.coop_fullscreen\"\t\t\"1\"\n\"setting.aspectratiomode\"\t\t\"1\"\n\"setting.mat_vsync\"\t\t\"0\"", v1 = Scale.WithMode(v0, 1280, 960, 240);
-                ck("cs2 mode edited, the rest kept", Scale.Value(v1, "defaultres") == "1280" && Scale.Value(v1, "defaultresheight") == "960" && Scale.Value(v1, "fullscreen") == "1" && Scale.Value(v1, "coop_fullscreen") == "0" && Scale.Value(v1, "aspectratiomode") == "0" && Scale.Value(v1, "mat_vsync") == "0" && v1.Length == v0.Length - 1); ScaleTest.Run(ck); ck("screen modes", Scale.MaxHz(1920, 1080) >= 60 && Scale.MaxHz(1, 1) == 0);
+                ck("cs2 mode edited, the rest kept", Scale.Value(v1, "defaultres") == "1280" && Scale.Value(v1, "defaultresheight") == "960" && Scale.Value(v1, "fullscreen") == "1" && Scale.Value(v1, "coop_fullscreen") == "0" && Scale.Value(v1, "aspectratiomode") == "0" && Scale.Value(v1, "mat_vsync") == "0" && v1.Length == v0.Length - 1); ScaleTest.Run(ck); FastAltTest.Run(ck); ck("screen modes", Scale.MaxHz(1920, 1080) >= 60 && Scale.MaxHz(1, 1) == 0);
                 if (Nv.Available()) { var sc = Scale.Read(); ck("scaling read", sc.Count > 0 && sc[0].Width >= 640 && sc[0].Hz > 20); foreach (var x in sc) o.AppendLine("     screen " + x.Width + "x" + x.Height + " " + x.Hz + " Hz scaling " + x.Scaling + " " + Scale.Name(x.Scaling));}
                 var vf = Scale.VideoFile(); if (vf != null) { var vt = File.ReadAllText(vf); o.AppendLine("     cs2 mode " + Scale.Value(vt, "defaultres") + "x" + Scale.Value(vt, "defaultresheight") + " full=" + Scale.Value(vt, "fullscreen") + " aspect=" + Scale.Value(vt, "aspectratiomode")); }
                 o.AppendLine("     cs2: " + Cs2.Exe() + " | launch: " + Cs2.LaunchOptions());

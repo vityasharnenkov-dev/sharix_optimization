@@ -39,6 +39,7 @@ namespace Sharix
                     {
                         bool on = sw.IsChecked == true, ok = await Work("Записую…", () => Scale.SaveTab(on), on ? "CS2 згортатиметься при Alt+Tab." : "CS2 не згортатиметься при Alt+Tab."); var said = status.Text; await Go("Ігри"); Say(said);
                     }; p.Children.Add(Row(sw, Two("Згортати CS2 при Alt+Tab", "Без цього картинка " + w + "x" + h + " може лишатись у кутку екрана, коли відкриваєш інше вікно"), null));
+                    FastPart(p, w, h);
                 }
             }
             await ResPart(p, vt != null);

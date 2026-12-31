@@ -97,6 +97,7 @@ namespace Sharix
             l.Add(new DialogWindow(null, Shell.ClockAsk(new List<ClockRun> { new ClockRun(), new ClockRun { Mode = 1, Mhz = 1665 }, new ClockRun { Mode = 2, Mhz = 1890 } }, 9, 30), "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No));
             l.Add(new DialogWindow(null, Batch.Ask, "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.None, main.BatchList(Batch.Offer(Catalog.Build(), x => 0), new HashSet<Tweak>())));
             l.Add(new DialogWindow(null, Batch.Ask, "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.None, main.BatchList(Batch.Offer(Catalog.Build(), x => Batch.Default(x) || x.Risk == "" ? 2 : 0), new HashSet<Tweak>())));
+            l.Add(new DialogWindow(null, FastAlt.Ask("1280x960", "1920x1080"), "Sharix Optimization", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.None));
             int i = 0; foreach (var w in l) { w.Left = -3000; w.WindowStartupLocation = WindowStartupLocation.Manual; w.ShowActivated = false; w.Show(); await Task.Delay(250); snap((FrameworkElement)VisualTreeHelper.GetChild(w, 0), System.IO.Path.Combine(dir, "w" + (++i) + ".png")); w.Close(); }
             main.Start(); main.ShowLefts(); await main.Go("Програми"); await Task.Delay(400); snap((FrameworkElement)main.Content, System.IO.Path.Combine(dir, "w" + (++i) + ".png"));
         }

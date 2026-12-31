@@ -99,7 +99,7 @@ namespace Sharix
         // ---- Alt+Tab: with a resolution other than the desktop's the game must minimise, otherwise its picture stays unscaled in the corner
         const string Tab = "fullscreen_min_on_focus_loss"; public static string Key = @"SOFTWARE\SharixOptimization";
         // the desktop's own size, even while a game has switched the screen
-        public static int[] Desktop() { var m = new Mode { Size = (short)Marshal.SizeOf(typeof(Mode)) }; return EnumDisplaySettingsW(null, -2, ref m) ? new[] { m.W, m.H } : new[] { 0, 0 }; }
+        public static int[] Desktop() { var back = FastAlt.Back(); if (back != null) return new[] { back.Old.W, back.Old.H }; var m = new Mode { Size = (short)Marshal.SizeOf(typeof(Mode)) }; return EnumDisplaySettingsW(null, -2, ref m) ? new[] { m.W, m.H } : new[] { 0, 0 }; }
         public static bool NeedTab(string t, int[] desk) { int w, h; return desk[0] > 0 && Value(t, "fullscreen") == "1" && int.TryParse(Value(t, "defaultres"), out w) && int.TryParse(Value(t, "defaultresheight"), out h) && (w != desk[0] || h != desk[1]); }
         public static bool TabOn(string t) { return Value(t, Tab) == "1"; }
         public static string WithTab(string t, bool on)
