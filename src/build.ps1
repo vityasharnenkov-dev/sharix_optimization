@@ -6,22 +6,8 @@ $out = Split-Path $src
 $obj = Join-Path $env:TEMP 'SharixBuild'
 New-Item -ItemType Directory -Force $obj | Out-Null
 
-# icon: rising core bars
-Add-Type -AssemblyName System.Drawing
-$bmp = New-Object Drawing.Bitmap 256, 256
-$g = [Drawing.Graphics]::FromImage($bmp)
-$g.Clear([Drawing.Color]::FromArgb(227, 6, 19))
-$green  = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255, 255, 255))
-$orange = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255, 255, 255))
-$i = 0
-foreach ($h in 70, 120, 95, 176) { $b = if ($i -eq 3) { $orange } else { $green }; $g.FillRectangle($b, 36 + $i * 48, 216 - $h, 38, $h); $i++ }
-$ms = New-Object IO.MemoryStream
-$bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png)
-$png = $ms.ToArray()
-$w = New-Object IO.BinaryWriter ([IO.File]::Create("$obj\app.ico"))
-$w.Write([uint16]0); $w.Write([uint16]1); $w.Write([uint16]1)
-$w.Write([byte]0); $w.Write([byte]0); $w.Write([byte]0); $w.Write([byte]0); $w.Write([uint16]1); $w.Write([uint16]32)
-$w.Write([uint32]$png.Length); $w.Write([uint32]22); $w.Write($png); $w.Close()
+# icon: SX monogram
+& "$src\icon.ps1" -out "$obj\app.ico" -preview "$out\logo.png"
 
 & "$fw\csc.exe" /nologo /optimize /target:winexe /platform:x64 "/out:$obj\SharixTimer.exe" "$src\Timer.cs"
 if ($LASTEXITCODE) { throw 'timer build failed' }

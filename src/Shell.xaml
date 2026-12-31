@@ -115,8 +115,8 @@
             <Button x:Name="Max" Style="{StaticResource Win}" Content="&#xE922;" ToolTip="Розгорнути"/>
             <Button x:Name="Quit" Style="{StaticResource Win}" Content="&#xE8BB;" ToolTip="Закрити"/>
           </StackPanel>
-          <Border Width="46" Height="46" CornerRadius="11" Background="#E30613" Margin="0,0,14,0">
-            <Path Fill="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M0,16 L5,16 L5,24 L0,24 Z M7,10 L12,10 L12,24 L7,24 Z M14,13 L19,13 L19,24 L14,24 Z M21,3 L26,0 L26,24 L21,24 Z"/>
+          <Border Width="50" Height="50" CornerRadius="12" Background="#0B0A0A" BorderBrush="#E30613" BorderThickness="1.5" Margin="0,0,14,0">
+            <Viewbox Width="38" HorizontalAlignment="Center" VerticalAlignment="Center"><Canvas Width="129" Height="100"><Path Fill="#FFFFFF" Data="M41.4,10 L24,10 L8,26 L8,41 L24,57 L70,57 L57.4,75 L8,75 L8,90 L65.1,90 L98,43 L30,43 L24,37 L24,31 L30,25 L51.9,25 Z"/><Path Fill="#FF1E2B" Data="M46.9,10 L65.1,10 L84,37 L102.9,10 L121.1,10 L100.8,39 L67.2,39 Z M95.8,53.9 L121.1,90 L102.9,90 L86.8,66.9 Z"/></Canvas></Viewbox>
           </Border>
           <StackPanel VerticalAlignment="Center">
             <ContentControl x:Name="Brand" Focusable="False"/>
