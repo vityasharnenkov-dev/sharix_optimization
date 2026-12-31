@@ -89,17 +89,17 @@ namespace Sharix
         }
         public static TuneResult Device(Dev d, string[] names, IEnumerable<int> cores, Func<bool> stop, Action<string> say)
         {
-            int before = d.Core; SetMark(before + "|" + d.Id);
+            int before = d.Core; SetMark(before + "|" + d.Id); bool quiet = Journal.Off; Journal.Off = true;
             try
             {
                 var r = Run(before, cores, c => Put(d, c, true), c => Score(Lat.Record(5), names, c, 300), stop, say);
-                Engine.Log("tune " + d.Name + ": " + string.Join(", ", r.Trials.Select(t => t.Core + "=" + string.Join("/", t.Runs.Select(x => x.ToString("0.0"))))) + " -> " + r.Best); return r;
+                Journal.Off = quiet; Journal.Add("Пристрої", "Автопідбір: " + d.Name, "ядро " + (before < 0 ? "авто" : before.ToString()) + " → " + (r.Best < 0 ? "авто" : r.Best.ToString()), 2, null); Engine.Log("tune " + d.Name + ": " + string.Join(", ", r.Trials.Select(t => t.Core + "=" + string.Join("/", t.Runs.Select(x => x.ToString("0.0"))))) + " -> " + r.Best); return r;
             }
             finally
             {
                 // when even the last restart failed, the registry still gets the original core for the next boot
                 if (Engine.Read("HKLM", Root, Mark) != null) { var now = Dev.Scan().FirstOrDefault(x => x.Id == d.Id); if (now != null && now.Core != d.Core) Put(now, before, false); }
-                SetMark(null);
+                SetMark(null); Journal.Off = quiet;
             }
         }
 

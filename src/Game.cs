@@ -174,7 +174,7 @@ namespace Sharix
             var f = Autoexec(); var old = File.Exists(f) ? File.ReadAllText(f) : "";
             if (old != "" && !File.Exists(f + ".sharix.bak")) File.Copy(f, f + ".sharix.bak");
             File.WriteAllText(f, edit(old), new UTF8Encoding(false));
-            Engine.Log("CS2 " + note);
+            Journal.Add("Ігри", "Ліміт FPS у CS2", note, 2, null); Engine.Log("CS2 " + note);
         }
         public static string LaunchOptions()
         {

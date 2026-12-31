@@ -196,6 +196,7 @@ namespace Sharix
 
         public static void Apply(Tweak t)
         {
+            var before = Journal.Values(t);
             var saved = Load(t.Id);
             var ops = t.Ops.Where(Applicable).ToList();
             foreach (var o in ops) if (!saved.ContainsKey(o.Id)) saved[o.Id] = Capture(o);
@@ -211,11 +212,12 @@ namespace Sharix
                 if (!saved.ContainsKey("custom")) { saved["custom"] = new Saved { Id = "custom", Existed = true, Data = data }; Save(t.Id, saved); }
             }
             if (t.After != null) t.After();
-            Log("ON   " + t.Id + "  " + t.Title);
+            Journal.Tweak(t, true, before); Log("ON   " + t.Id + "  " + t.Title);
         }
 
         public static void Undo(Tweak t)
         {
+            var before = Journal.Values(t);
             var saved = Load(t.Id);
             foreach (var o in t.Ops.Where(Applicable))
             {
@@ -241,7 +243,7 @@ namespace Sharix
             }
             Save(t.Id, new Dictionary<string, Saved>());
             if (t.After != null) t.After();
-            Log("OFF  " + t.Id + "  " + t.Title);
+            Journal.Tweak(t, false, before); Log("OFF  " + t.Id + "  " + t.Title);
         }
 
         static void ToDefault(Op o)

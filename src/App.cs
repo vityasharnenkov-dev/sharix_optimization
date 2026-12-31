@@ -37,7 +37,7 @@ namespace Sharix
         readonly Dictionary<string, Func<Task<UIElement>>> pages = new Dictionary<string, Func<Task<UIElement>>>();
         readonly Dictionary<string, RadioButton> nav = new Dictionary<string, RadioButton>();
         readonly Dictionary<string, Border> badge = new Dictionary<string, Border>();
-        static readonly string[] icons = { "\uE9D9", "\uE90F", "\uE7F4", "\uE9E9", "\uE950", "\uE7FC", "\uE916", "\uE774", "\uE7E8", "\uE74D", "\uE95E" };
+        readonly List<string> icons = new List<string>();
         Action onTick;
         int navSeq; bool navQuiet;
 
@@ -53,8 +53,10 @@ namespace Sharix
                 if (MessageBox.Show(this, "Перезавантажити ПК зараз? Збережи відкриті файли.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                     Engine.Run("shutdown.exe", "/r /t 3", false);
             };
-            pages["Огляд"] = Overview; pages["Твіки"] = Tweaks; pages["Драйвер"] = Driver; pages["Ядра"] = CoresPage; pages["Пристрої"] = Devices; pages["Ігри"] = Games; pages["Тести"] = Latency; pages["Мережа"] = Network; pages["Автозапуск"] = Startup;
-            pages["Очищення"] = Clean; pages["Стабільність"] = Stability;
+            Action<string, string, Func<Task<UIElement>>> add = (n, icon, f) => { pages[n] = f; icons.Add(icon); };
+            add("Огляд", "\uE9D9", Overview); add("Твіки", "\uE90F", Tweaks); add("Профілі", "\uE7FC", ProfilesPage); add("Ігри", "\uE768", Games); add("Драйвер", "\uE7F4", Driver); add("Живлення", "\uE945", PowerPage);
+            add("Ядра", "\uE9E9", CoresPage); add("Пристрої", "\uE950", Devices); add("Процеси", "\uE9F9", ProcessPage); add("Тести", "\uE916", Latency); add("Мережа", "\uE774", Network); add("Автозапуск", "\uE7E8", Startup);
+            add("Програми", "\uE71D", Programs); add("Очищення", "\uE74D", Clean); add("Виправлення", "\uE777", RepairPage); add("FACEIT", "\uEA18", FaceitPage); add("Стабільність", "\uE95E", Stability); add("Журнал", "\uE81C", JournalView);
             var bar = (StackPanel)root.FindName("Nav");
             foreach (var name in pages.Keys)
             {
@@ -112,7 +114,7 @@ namespace Sharix
         public void Start() { tick.Start(); nav["Огляд"].IsChecked = true; Recover(); }
         async void Recover()
         {
-            try { if (await Task.Run(() => Tune.Recover())) { NeedReboot(); Say("Минулий автопідбір ядер перервався. Початкове ядро повернуто, перезавантаж ПК."); } }
+            try { await Task.Run(() => Journal.Read()); if (await Task.Run(() => Tune.Recover())) { NeedReboot(); Say("Минулий автопідбір ядер перервався. Початкове ядро повернуто, перезавантаж ПК."); } }
             catch (Exception e) { Engine.Log("recover: " + e.Message); }
         }
         public IEnumerable<string> PageNames { get { return pages.Keys; } }
@@ -127,7 +129,7 @@ namespace Sharix
             try { el = await pages[name](); }
             catch (Exception e) { el = Text("Не вдалося відкрити розділ: " + e.Message, 15, "Warn"); Engine.Log("page " + name + ": " + e); }
             if (seq != navSeq) return;
-            var sp = el as StackPanel; if (sp != null) Cards(sp);
+            var sp = el as StackPanel; if (sp != null) { if (name != "Журнал" && job == "") { var jl = JournalLink(name); if (jl != null) sp.Children.Add(jl); } Cards(sp); }
             page.Content = el;
             onTick = ((FrameworkElement)el).Tag as Action;        // only the page that is really shown may tick
             ((ScrollViewer)root.FindName("Scroll")).ScrollToTop();
@@ -522,7 +524,7 @@ namespace Sharix
             if (!on) BitConverter.GetBytes(DateTime.Now.ToFileTime()).CopyTo(b, 4);
             using (var r = RegistryKey.OpenBaseKey(e.Hive == "HKCU" ? RegistryHive.CurrentUser : RegistryHive.LocalMachine, RegistryView.Registry64))
             using (var k = r.CreateSubKey(e.Key)) k.SetValue(e.Name, b, RegistryValueKind.Binary);
-            Engine.Log("startup " + e.Name + " " + (on ? "on" : "off"));
+            Journal.Add("Автозапуск", e.Name, on ? "увімкнено" : "вимкнено", 1, null); Engine.Log("startup " + e.Name + " " + (on ? "on" : "off"));
         }
         async Task<UIElement> Startup()
         {
@@ -541,63 +543,12 @@ namespace Sharix
                 p.Children.Add(Row(sw, Two(e.Name, e.Cmd), null));
             }
             if (list.Count == 0) p.Children.Add(Text("В автозапуску нічого немає.", 15, "Muted"));
+            await AutoPart(p);
             return p;
         }
 
         // ---------------------------------------------------------------- clean
-        class Junk { public string Title, Sub; public string[] Dirs; public int MinHours; public bool Check; public long Size; }
-        static IEnumerable<FileInfo> Files(string dir, DateTime before)
-        {
-            var stack = new Stack<DirectoryInfo>(); stack.Push(new DirectoryInfo(dir));
-            while (stack.Count > 0)
-            {
-                var d = stack.Pop(); FileInfo[] fs; DirectoryInfo[] ds;
-                try { if (!d.Exists || (d.Attributes & FileAttributes.ReparsePoint) != 0) continue; fs = d.GetFiles(); ds = d.GetDirectories(); }
-                catch (Exception) { continue; }                      // no access: leave it alone
-                foreach (var s in ds) stack.Push(s);
-                foreach (var f in fs) if (f.LastWriteTime < before && f.CreationTime < before && (f.Attributes & FileAttributes.ReparsePoint) == 0) yield return f;
-            }
-        }
-        static List<Junk> JunkList()
-        {
-            string loc = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            string low = Path.Combine(Path.GetDirectoryName(loc), "LocalLow");
-            var l = new List<Junk> {
-                new Junk { Title = "Тимчасові файли", Sub = "Старші за 2 дні", Dirs = new[] { Path.Combine(loc, "Temp"), Path.Combine(win, "Temp") }, MinHours = 48, Check = true },
-                new Junk { Title = "Звіти про збої", Sub = "Дампи програм. Не видаляй, якщо ще шукаєш причину вильоту", Dirs = new[] { Path.Combine(loc, "CrashDumps"), Path.Combine(win, "Minidump") } },
-                new Junk { Title = "Кеш шейдерів NVIDIA і DirectX", Sub = "Після очищення ігри трохи смикаються, поки не створять його знову. Корисно після зміни драйвера", Dirs = new[] { Path.Combine(loc, @"NVIDIA\DXCache"), Path.Combine(loc, @"NVIDIA\GLCache"), Path.Combine(low, @"NVIDIA\PerDriverVersion\DXCache"), Path.Combine(loc, "D3DSCache") } } };
-            foreach (var j in l) j.Size = j.Dirs.Sum(d => Files(d, DateTime.Now.AddHours(-j.MinHours)).Sum(f => f.Length));
-            return l;
-        }
         static string Mb(long b) { return b >= 1L << 30 ? (b / 1073741824.0).ToString("0.0") + " ГБ" : (b / 1048576.0).ToString("0") + " МБ"; }
-        async Task<UIElement> Clean()
-        {
-            var list = await Task.Run(() => JunkList());
-            var p = Head("Очищення", "Звільняє місце на диску. FPS від цього не росте.");
-            foreach (var x in list)
-            {
-                var j = x; var sw = new CheckBox { IsChecked = j.Check }; sw.Click += (a, b) => j.Check = sw.IsChecked == true;
-                System.Windows.Automation.AutomationProperties.SetName(sw, j.Title);
-                p.Children.Add(Row(sw, Two(j.Title, j.Sub), Text(Mb(j.Size), 15, "Ink")));
-            }
-            var go = Btn("Очистити вибране", true, async () =>
-            {
-                var sel = list.Where(j => j.Check && j.Size > 0).ToList();
-                if (sel.Count == 0) { Say("Нічого не вибрано або вже чисто."); return; }
-                if (MessageBox.Show(this, "Видалити назавжди: " + string.Join(", ", sel.Select(j => j.Title.ToLower())) + " (" + Mb(sel.Sum(j => j.Size)) + ")?", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-                long freed = 0; int skipped = 0;
-                bool ok = await Work("Очищаю…", () =>
-                {
-                    foreach (var j in sel) foreach (var d in j.Dirs) foreach (var f in Files(d, DateTime.Now.AddHours(-j.MinHours)).ToList())
-                                try { long n = f.Length; f.Delete(); freed += n; } catch (Exception) { skipped++; }
-                }, "");
-                await Go("Очищення");
-                if (ok) Say("Звільнено " + Mb(freed) + (skipped > 0 ? ". Пропущено файлів, які зараз використовуються: " + skipped + "." : "."));
-            });
-            go.Margin = new Thickness(0, 20, 0, 0); p.Children.Add(go);
-            return p;
-        }
-
         // ---------------------------------------------------------------- stability
         class Ev { public DateTime At; public string What; }
         static List<Ev> Events(string log, string filter, Func<EventRecord, string> show)
@@ -686,7 +637,7 @@ namespace Sharix
         // checks backup / apply / undo on a private test key only, then lists the real state read-only
         static int SelfTest(string file)
         {
-            var o = new StringBuilder(); int bad = 0;
+            Journal.Off = true; var o = new StringBuilder(); int bad = 0;
             Action<string, bool> ck = (n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; };
             const string T = @"Software\SharixSelfTest"; string store = Engine.Store; Engine.Store = @"SOFTWARE\SharixOptimization\SelfTest";
             try
@@ -746,7 +697,7 @@ namespace Sharix
                 try { TimerTask.On(); System.Threading.Thread.Sleep(1500); ck("timer task created", TimerTask.IsOn()); ck("timer process runs", Process.GetProcessesByName("SharixTimer").Length == 1); }
                 finally { TimerTask.Undo(null); TimerTask.PackTask = pack; TimerTask.OwnTask = own; }
                 System.Threading.Thread.Sleep(500); ck("timer process stopped", Process.GetProcessesByName("SharixTimer").Length == 0);
-                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
+                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
                 var list = Catalog.Build(); ck("unique ids", list.Select(x => x.Id).Distinct().Count() == list.Count);
             }
             catch (Exception e) { ck("exception: " + e, false); }

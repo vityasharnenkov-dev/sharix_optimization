@@ -21,7 +21,7 @@ namespace Sharix
         static void Ok(int r, string s) { if (r != 0) throw new Exception("NVIDIA: " + s + " (код " + r + ")"); }
         const int PathSize = 48, TargetSize = 24, DetailSize = 128, ModeSize = 32;
         public const int FullGpu = 2, AspectGpu = 5, CenterGpu = 3;
-        public class Screen { public int Scaling, Width, Height; public double Hz; }
+        public class Screen { public int Scaling, Width, Height; public uint Id; public double Hz; }
 
         // reads the whole active layout, lets the caller change it, optionally writes it back
         static List<Screen> Visit(int? want, int flags)
@@ -45,7 +45,7 @@ namespace Sharix
                     var t = Marshal.ReadIntPtr(paths, o + 16); var m = Marshal.ReadIntPtr(paths, o + 24);
                     for (int k = 0; k < Marshal.ReadInt32(paths, o + 8); k++)
                     {
-                        var d = Marshal.ReadIntPtr(t, k * TargetSize + 8); l.Add(new Screen { Scaling = Marshal.ReadInt32(d, 8), Hz = Marshal.ReadInt32(d, 12) / 1000.0, Width = Marshal.ReadInt32(m), Height = Marshal.ReadInt32(m, 4) });
+                        var d = Marshal.ReadIntPtr(t, k * TargetSize + 8); l.Add(new Screen { Id = unchecked((uint)Marshal.ReadInt32(t, k * TargetSize)), Scaling = Marshal.ReadInt32(d, 8), Hz = Marshal.ReadInt32(d, 12) / 1000.0, Width = Marshal.ReadInt32(m), Height = Marshal.ReadInt32(m, 4) });
                         if (want != null) Marshal.WriteInt32(d, 8, want.Value);
                     }
                 }
@@ -55,7 +55,7 @@ namespace Sharix
             finally { foreach (var p in mem) Marshal.FreeHGlobal(p); }
         }
         public static List<Screen> Read() { return Visit(null, 0); }
-        public static void Set(int mode) { int old = Read().Select(s => s.Scaling).FirstOrDefault(); Visit(mode, 2); Engine.Log("scaling " + old + " -> " + mode); }
+        public static void Set(int mode) { int old = Read().Select(s => s.Scaling).FirstOrDefault(); Visit(mode, 2); if (old != mode) Journal.Add("Ігри", "Масштабування екрана", Name(old) + " → " + Name(mode), 1, null); Engine.Log("scaling " + old + " -> " + mode); }
         public static string Name(int s)
         {
             switch (s)
@@ -83,6 +83,12 @@ namespace Sharix
             for (int i = 0; EnumDisplaySettingsW(null, i, ref m); i++) if (m.W == w && m.H == h && m.Hz > best) best = m.Hz;
             return best;
         }
+        // every size the main screen accepts, largest first
+        public static List<int[]> Modes()
+        {
+            var m = new Mode { Size = (short)Marshal.SizeOf(typeof(Mode)) }; var l = new List<int[]>(); for (int i = 0; EnumDisplaySettingsW(null, i, ref m); i++) if (!l.Any(x => x[0] == m.W && x[1] == m.H)) l.Add(new[] { m.W, m.H });
+            return l.OrderByDescending(x => x[0]).ThenByDescending(x => x[1]).ToList();
+        }
         public static string WithMode(string t, int w, int h, int hz)
         {
             if (Value(t, "defaultres") == null || Value(t, "defaultresheight") == null || Value(t, "fullscreen") == null) throw new Exception("файл налаштувань CS2 має незнайомий вигляд");
@@ -93,7 +99,7 @@ namespace Sharix
         public static void SaveMode(int w, int h)
         {
             var f = VideoFile(); var t = File.ReadAllText(f); int hz = MaxHz(w, h); if (hz == 0) throw new Exception("монітор не має режиму " + w + "x" + h + ". Додай його в панелі NVIDIA"); var n = WithMode(t, w, h, hz); if (!File.Exists(f + ".sharix.bak")) File.Copy(f, f + ".sharix.bak");
-            File.WriteAllText(f, n, new UTF8Encoding(false)); Engine.Log("CS2 mode " + w + "x" + h + " " + hz + " Hz fullscreen");
+            File.WriteAllText(f, n, new UTF8Encoding(false)); Journal.Add("Ігри", "Режим екрана CS2", Value(t, "defaultres") + "x" + Value(t, "defaultresheight") + (Value(t, "fullscreen") == "1" ? "" : " у вікні") + " → " + w + "x" + h + ", " + hz + " Гц, на весь екран", 2, null); Engine.Log("CS2 mode " + w + "x" + h + " " + hz + " Hz fullscreen");
         }
     }
 }

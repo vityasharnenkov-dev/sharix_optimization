@@ -93,15 +93,15 @@
 
   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
   <Border x:Name="Side" Width="226" Background="#0A0909" BorderBrush="#1E1A1B" BorderThickness="0,0,1,0" Padding="8,14">
-    <StackPanel>
-      <Button x:Name="Fold" Background="Transparent" Padding="13,9" HorizontalAlignment="Stretch" Margin="0,0,0,10" ToolTip="Згорнути або розгорнути меню">
+    <DockPanel>
+      <Button x:Name="Fold" DockPanel.Dock="Top" Background="Transparent" Padding="13,9" HorizontalAlignment="Stretch" Margin="0,0,0,10" ToolTip="Згорнути або розгорнути меню">
         <StackPanel Orientation="Horizontal" Width="182">
           <TextBlock Text="&#xE700;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Width="32" Foreground="#FF2B36"/>
           <TextBlock x:Name="FoldText" Text="Згорнути меню" FontSize="15" FontWeight="SemiBold" Foreground="#A69F9F"/>
         </StackPanel>
       </Button>
-      <StackPanel x:Name="Nav"/>
-    </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Hidden" Focusable="False"><StackPanel x:Name="Nav"/></ScrollViewer>
+    </DockPanel>
   </Border>
   <Grid Grid.Column="1">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

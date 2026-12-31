@@ -174,10 +174,11 @@ namespace Sharix
                 var pins = Dev.Scan().Where(d => d.Kind == "Відеокарта" || d.Kind == "Звук").ToList();
                 var p0 = Catalog.Build().FirstOrDefault(t => t.Id == "p0"); bool hadP0 = p0 != null && Engine.State(p0) == 2;
                 say(window ? "Пройди кроки у вікні NVIDIA…" : "Встановлюю начисто. Екран може кілька разів погаснути…");
-                Engine.Log("driver install " + Path.GetFileName(package));
+                string was = Installed() ?? "немає"; Engine.Log("driver install " + Path.GetFileName(package));
                 int code;
                 using (var p = Process.Start(new ProcessStartInfo(Path.Combine(work, "setup.exe"), window ? "-clean -noreboot" : "-s -clean -noreboot") { UseShellExecute = false, WorkingDirectory = work })) { p.WaitForExit(); code = p.ExitCode; }
                 Engine.Log("driver install exit " + code + ", version now " + Installed());
+                Journal.Add("Драйвер", "Встановлення драйвера NVIDIA", "Було " + was + ", стало " + (Installed() ?? "немає"), 2, null);
                 if (code != 0 && code != 1) throw new Exception("інсталятор NVIDIA повернув код " + code + ". Зараз стоїть: " + (Installed() ?? "драйвера немає"));
                 if (tweaks) { say("Повертаю твіки…"); After(pins, hadP0); }
             }

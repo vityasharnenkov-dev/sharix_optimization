@@ -34,6 +34,7 @@ namespace Sharix
                 }
                 var t = Two("Роздільність CS2: " + w + "x" + h + (full ? ", на весь екран" : ", у вікні"), "Вибір одразу вмикає справжній режим «На весь екран». У вікні масштабування відеокарти не діє."); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, box));
             }
+            await ResPart(p, vt != null);
             if (sc != null && sc.Count > 0)
             {
                 int now = sc[0].Scaling; var box = new WrapPanel();
@@ -174,7 +175,7 @@ namespace Sharix
                 int n = x; var r = new RadioButton { Content = n == 0 ? "Вимкнено" : n.ToString(), GroupName = "cores", Style = (Style)root.FindResource("Chip"), IsChecked = now == n };
                 r.Click += async (a, b) =>
                 {
-                    bool ok = await Work("Змінюю…", () => { if (n == 0) Cores.Off(); else Cores.On(n, games); }, ""); await Go("Ядра");
+                    bool ok = await Work("Змінюю…", () => { if (n == 0) Cores.Off(); else Cores.On(n, games); Journal.Add("Ядра", "Резерв ядер", (now == 0 ? "вимкнено" : "фон на " + now + " ядрах") + " → " + (n == 0 ? "вимкнено" : "фон на " + n + " ядрах"), 2, null); }, ""); await Go("Ядра");
                     if (ok) Say(n == 0 ? "Резерв вимкнено." : "Для фону лишаються ядра 0-" + (n - 1) + ". Діє під час гри, перезавантаження не треба.");
                 };
                 chips.Children.Add(r);
