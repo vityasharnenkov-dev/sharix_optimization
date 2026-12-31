@@ -46,8 +46,9 @@ namespace Sharix
 
     public static class FastAlt
     {
-        // true = the game's resolution is also written down as the desktop's own while the game runs. The game asks Windows for "the saved mode" when it minimises
-        public static bool Saved = false;
+        // true = the game's resolution is also written down as the desktop's own while the game runs: CS2 (SDL3) asks Windows for the written mode when it minimises,
+        // so a temporary change would be lost at the first Alt+Tab. Not tried in the real game yet; false = temporary only
+        public static bool Saved = true;
         public static Display D = new Display(); public static string Key = @"SOFTWARE\SharixOptimization", File1 = Path.Combine(Path.GetDirectoryName(Engine.LogFile), "screenmode.json"); static readonly object gate = new object();
         public static bool On { get { return Engine.Same(Engine.Read("HKLM", Key, "FastAltTab"), 1); } set { using (var k = Registry.LocalMachine.CreateSubKey(Key)) if (value) k.SetValue("FastAltTab", 1); else k.DeleteValue("FastAltTab", false); } }
         public static string Note = ""; public static bool Watching; static bool handled;          // handled = this launch of the game was already dealt with
@@ -113,9 +114,10 @@ namespace Sharix
         }
         // the app closes or the user signs out
         public static void Quit() { bool mine = Watching; stop = true; wake.Set(); if (mine) try { Leave(); } catch (Exception e) { Engine.Log("ERROR screen mode on exit: " + e.Message); } }
+        public const string ByHand = "Параметри → Система → Дисплей → Роздільна здатність";
         public static string Ask(string game, string desk)
         {
-            return "Увімкнути швидкий Alt+Tab?\n\nЗараз Windows працює в " + desk + ", а CS2 в " + game + ". Тому на кожному Alt+Tab монітор перемикає режим, і екран на 1-2 секунди чорний.\n\nПоки CS2 відкрита, програма поставить Windows таку саму роздільність, як у грі. Перемикати стане нічого, тож Alt+Tab має бути швидшим.\n\n• Браузер, Discord та інші вікна під час гри будуть більші й розтягнуті.\n• Іконки на робочому столі можуть зміститись.\n• Коли закриєш CS2, роздільність " + desk + " повернеться сама.\n• FPS у грі від цього не зміниться.\n• Програма має бути відкрита, можна згорнути. Якщо її закрити, це не працює.\n• Якщо щось піде не так, натисни «Повернути роздільність» у розділі «Ігри».";
+            return "Увімкнути швидкий Alt+Tab?\n\nЗараз Windows працює в " + desk + ", а CS2 в " + game + ". Тому на кожному Alt+Tab монітор перемикає режим, і екран на 1-2 секунди чорний.\n\nПоки CS2 відкрита, програма поставить Windows таку саму роздільність, як у грі. Перемикати стане нічого, тож Alt+Tab має бути швидшим.\n\n• Браузер, Discord та інші вікна під час гри будуть більші й розтягнуті.\n• Іконки на робочому столі можуть зміститись.\n• Коли закриєш CS2, роздільність " + desk + " повернеться сама.\n• FPS у грі від цього не зміниться.\n• Програма має бути відкрита, можна згорнути. Якщо її закрити, це не працює.\n• Якщо під час гри зникне світло або програма аварійно закриється, Windows лишиться в " + game + ", доки не відкриєш програму: вона поверне " + desk + " сама. Разом із Windows вона не запускається.\n• Повернути можна й кнопкою «Повернути роздільність» у розділі «Ігри» або вручну: " + ByHand + ".";
         }
     }
 
@@ -130,7 +132,7 @@ namespace Sharix
                 await Work(want ? "Вмикаю…" : "Вимикаю…", () => FastAlt.Turn(want), want ? "Готово. Запрацює з наступного запуску CS2, якщо програма буде відкрита." : "Готово, роздільність Windows більше не змінюється."); var said = status.Text; await Go("Ігри"); Say(said);
             };
             string now = !on ? "" : b != null ? "\nЗараз: Windows у " + b.Ours + ", після гри повернеться " + b.Old : FastAlt.Note != "" ? "\n" + FastAlt.Note : FastAlt.Watching ? "\nЗараз: чекаю запуску CS2. Не закривай програму, можна згорнути" : "\nЗараз не працює: перезапусти програму";
-            p.Children.Add(Row(sw, Two("Швидкий Alt+Tab", "Поки CS2 відкрита, Windows отримує роздільність гри, " + game + " замість " + desk + ". Монітору не треба перемикати режим, тому Alt+Tab має бути без чорного екрана. Інші вікна під час гри будуть більші й розтягнуті, іконки можуть зміститись. Після гри все повернеться. FPS не зміниться. Програма має бути відкрита" + now), on || b != null ? Btn("Повернути роздільність", false, async () => { bool any = false; bool ok = await Work("Повертаю роздільність…", () => any = FastAlt.Leave(), ""); var said = status.Text; await Go("Ігри"); Say(!ok ? said : any ? "Роздільність Windows повернуто." : "Повертати нічого: програма зараз не міняла роздільність."); }) : null));
+            p.Children.Add(Row(sw, Two("Швидкий Alt+Tab", "Поки CS2 відкрита, Windows отримує роздільність гри, " + game + " замість " + desk + ". Монітору не треба перемикати режим, тому Alt+Tab має бути без чорного екрана. Інші вікна під час гри будуть більші й розтягнуті, іконки можуть зміститись. Після гри все повернеться. FPS не зміниться. Програма має бути відкрита.\nЯкщо під час гри зникне світло, Windows лишиться в " + game + ", доки не відкриєш програму. Вручну: " + FastAlt.ByHand + now), on || b != null ? Btn("Повернути роздільність", false, async () => { bool any = false; bool ok = await Work("Повертаю роздільність…", () => any = FastAlt.Leave(), ""); var said = status.Text; await Go("Ігри"); Say(!ok ? said : any ? "Роздільність Windows повернуто." : "Повертати нічого: програма зараз не міняла роздільність."); }) : null));
         }
     }
 
@@ -170,7 +172,7 @@ namespace Sharix
                     f.Game = true; FastAlt.First(); ck(n + "a game opened earlier is left alone", f.Calls > 0 && FastAlt.Back() == null && FastAlt.Note.Contains("вже відкрита")); f.Game = false; FastAlt.Step(false); f.Game = true; FastAlt.Step(false); f.Reset(); ck(n + (saved ? "minimising keeps the game's resolution" : "minimising goes back to the old one (known limit)"), f.Now["A"].W == (saved ? 1280 : 1920)); f.Game = false; FastAlt.Step(false); ck(n + "clean end", f.Now["A"].W == 1920 && f.Kept["A"].W == 1920 && FastAlt.Back() == null);
                 }
                 string why; var desk = new ScreenMode { W = 1280, H = 960, Hz = 240 }; var x = new Fake(); ck("same resolution or a window: nothing to do", FastAlt.Wanted(x.Cfg, desk, m => true, out why) == null && why.Contains("така сама") && FastAlt.Wanted(x.Cfg.Replace("fullscreen\" \"1", "fullscreen\" \"0"), new ScreenMode { W = 1920, H = 1080 }, m => true, out why) == null && why.Contains("весь екран"));
-                var real = new Display(); var all = real.Monitors(); ck("real monitor read", all.Count > 0 && real.Get(all[0], true).W >= 640 && real.Get(all[0], true).Hz > 20); ck("explanation is complete", new[] { "чорний", "розтягнуті", "Іконки", "повернеться", "FPS", "відкрита" }.All(FastAlt.Ask("1280x960", "1920x1080").Contains));
+                var real = new Display(); var all = real.Monitors(); ck("the saved mode is used", s0); ck("real monitor read", all.Count > 0 && real.Get(all[0], true).W >= 640 && real.Get(all[0], true).Hz > 20); ck("explanation is complete", new[] { "чорний", "розтягнуті", "Іконки", "повернеться", "FPS", "відкрита", "зникне світло", FastAlt.ByHand }.All(FastAlt.Ask("1280x960", "1920x1080").Contains));
             }
             finally { FastAlt.D = d0; File.Delete(FastAlt.File1); Registry.LocalMachine.DeleteSubKeyTree(FastAlt.Key, false); FastAlt.Key = k0; FastAlt.File1 = f0; FastAlt.Saved = s0; FastAlt.Note = ""; }
         }
