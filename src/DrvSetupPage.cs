@@ -93,7 +93,7 @@ namespace Sharix
                 }
                 var t = Two(live ? "Встановлення ще триває. Не вимикай ПК." : wait ? "Драйвер " + s.Version + " стане під час наступного перезапуску" : DrvSetup.Report(s, now), live ? null : wait ? "Якщо перезапуск не почався, перезапусти ПК сам протягом години або скасуй" : "Журнал: Drivers\\setup\\log.txt у папці програми"); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, b));
             }
-            if (why != null) { var t = Two("Встановлення до входу зараз недоступне", why.TrimEnd('.') + ". Програма запропонує звичайне встановлення."); t.Margin = new Thickness(0); ((TextBlock)t.Children[0]).Foreground = B("Warn"); p.Children.Add(Row(null, t, null)); }
+            if (why != null) { var t = Two("Встановлення до входу зараз недоступне", char.ToUpper(why[0]) + why.Substring(1).TrimEnd('.') + ". Програма запропонує звичайне встановлення."); t.Margin = new Thickness(0); ((TextBlock)t.Children[0]).Foreground = B("Warn"); p.Children.Add(Row(null, t, null)); }
         }
         async Task SetupBack(SetupState s)
         {
