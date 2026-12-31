@@ -56,7 +56,7 @@ namespace Sharix
             Action<string, string, Func<Task<UIElement>>> add = (n, icon, f) => { pages[n] = f; icons.Add(icon); };
             add("Огляд", "\uE9D9", Overview); add("Твіки", "\uE90F", Tweaks); add("Профілі", "\uE7FC", ProfilesPage); add("Ігри", "\uE768", Games); add("Драйвер", "\uE7F4", Driver); add("Живлення", "\uE945", PowerPage);
             add("Ядра", "\uE9E9", CoresPage); add("Пристрої", "\uE950", Devices); add("Процеси", "\uE9F9", ProcessPage); add("Тести", "\uE916", Latency); add("Мережа", "\uE774", Network); add("Автозапуск", "\uE7E8", Startup);
-            add("Програми", "\uE71D", Programs); add("Очищення", "\uE74D", Clean); add("Виправлення", "\uE777", RepairPage); add("FACEIT", "\uEA18", FaceitPage); add("Стабільність", "\uE95E", Stability); add("Журнал", "\uE81C", JournalView);
+            add("Програми", "\uE71D", Programs); add("Очищення", "\uE74D", Clean); add("Виправлення", "\uE777", RepairPage); add("FACEIT", "\uEA18", FaceitPage); add("Стабільність", "\uE95E", Stability); add("Журнал", "\uE81C", JournalView); add("Рейтинг", "\uE734", RatingPage);
             var bar = (StackPanel)root.FindName("Nav");
             foreach (var name in pages.Keys)
             {
@@ -626,6 +626,7 @@ namespace Sharix
         static async Task ShotRun(Shell w, string file, string name)
         {
             bool press = name == "Тести" || name == "Мережа";
+            OnlineTest.Mock mock = null; if (name == "Рейтинг" && !Online.Ready) { mock = new OnlineTest.Mock { Rows = OnlineTest.Fill }; Online.Url = mock.Url; Online.Key = "test"; }
             await w.Go(name); await Task.Delay(500); var pg = (ContentControl)((Grid)w.Content).FindName("Page"); var body = (StackPanel)pg.Content;
             Func<DependencyObject, Button> find = null; find = d => { if (d is Button) return (Button)d; for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) { var x = find(VisualTreeHelper.GetChild(d, i)); if (x != null) return x; } return null; };
             if (press) find(body).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); await Task.Delay(1000);
@@ -697,7 +698,7 @@ namespace Sharix
                 try { TimerTask.On(); System.Threading.Thread.Sleep(1500); ck("timer task created", TimerTask.IsOn()); ck("timer process runs", Process.GetProcessesByName("SharixTimer").Length == 1); }
                 finally { TimerTask.Undo(null); TimerTask.PackTask = pack; TimerTask.OwnTask = own; }
                 System.Threading.Thread.Sleep(500); ck("timer process stopped", Process.GetProcessesByName("SharixTimer").Length == 0);
-                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
+                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
                 var list = Catalog.Build(); ck("unique ids", list.Select(x => x.Id).Distinct().Count() == list.Count);
             }
             catch (Exception e) { ck("exception: " + e, false); }
