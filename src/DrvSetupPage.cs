@@ -63,6 +63,18 @@ namespace Sharix
             }, "ПК перезапускається. Не вимикай його.");
             if (bad != null) { await Task.Run(() => { try { SetupPc.Clean(); } catch (Exception e) { Engine.Log("setup folder: " + e.Message); } }); await Ordinary(bad, version, file, d); }
         }
+        async Task Rehearse()
+        {
+            if (job != "") { Say("Зачекай, поки закінчиться поточна дія."); return; } if (Process.GetProcessesByName("cs2").Length > 0) { Say("Спершу закрий CS2."); return; }
+            if (Msg.Show(this, RehearsalAsk, Title, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            var io = new SetupPc(); await Work("Готую репетицію…", () =>
+            {
+                var was = DrvSetup.Load(io); if (was != null && (was.Phase == "armed" || was.Phase == "running")) throw new Exception("встановлення вже заплановане");
+                var s = io.PrepareRehearsal(x => { });
+                DrvSetup.Arm(io, s); Engine.Log("driver setup rehearsal armed"); if (io.Run("shutdown.exe", "/r /t 5 /d p:2:4", 1) != 0) { DrvSetup.Cancel(io); SetupPc.Clean(); throw new Exception("Windows не дозволила перезапуск"); }
+            }, "ПК перезапускається на репетицію.");
+        }
+        public const string RehearsalAsk = "Перезапустити ПК на репетицію?\n\nДрайвер не чіпаємо: нічого не завантажується, не видаляється й не ставиться.\n\n• ПК перезапуститься 2 рази, разом кілька хвилин.\n• До входу 1-2 хвилини має бути чорний екран із кроками й «Не вимикай ПК». Не вводь пароль.\n• Потім увійди й відкрий цю саму програму: вона покаже результат.\n\nЯкщо екрана з кроками нема, просто зачекай 3 хвилини: ПК перезапуститься сам. Не перезапустився за 45 хвилин: тримай кнопку живлення 10 секунд і ввімкни знову, репетиція не повториться.\n\nЗбережи роботу й закрий програми. Перезапустити?";
         // offered with the reason, never started by itself
         async Task Ordinary(string why, string version, string file, DrvItem d)
         {
@@ -84,15 +96,16 @@ namespace Sharix
             if (setupShot == null) await Task.Run(() => { runs = SetupPc.ServiceRuns(); s = DrvSetup.Load(io); now = io.Card(); copy = io.HasOld; try { why = DrvSetup.Why(io.Facts(), false); } catch (Exception e) { why = "перевірка ПК не вдалася: " + e.Message; } }); else now = setupShot.Old;
             if (s != null)
             {
-                p.Children.Add(H("Встановлення до входу")); bool wait = s.Phase == "armed", live = runs || s.Phase == "running"; var b = new WrapPanel();
+                p.Children.Add(H("Встановлення до входу")); bool wait = s.Phase == "armed", live = runs || s.Phase == "running"; var b = new WrapPanel(); if (setupShot == null && why == null && !wait && !live) { var again = Btn("Репетиція…", false, Rehearse); again.Margin = new Thickness(0, 0, 10, 0); b.Children.Add(again); }
                 if (wait && !live) b.Children.Add(Btn("Скасувати", false, async () => { await Work("Скасовую…", () => { io.Run("shutdown.exe", "/a", 1); DrvSetup.Cancel(io); SetupPc.Clean(); }, "Скасовано. ПК не змінено."); await Go("Драйвер"); }));
                 else if (!live)
                 {
                     if (copy && s.Old != null && now != s.Old) { var back = Btn("Повернути попередній", DrvSetup.Bad(s), () => SetupBack(s)); back.Margin = new Thickness(0, 0, 10, 0); b.Children.Add(back); }
                     b.Children.Add(Btn("Прибрати запис", false, async () => { if (Msg.Show(this, "Видалити запис про встановлення?\n\nРазом із ним зникне копія попереднього драйвера" + (s.Old == null ? "" : " " + s.Old) + ". Поточний драйвер лишиться.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return; await Work("Прибираю…", () => { DrvSetup.Cancel(io); SetupPc.Clean(); }, "Запис і копію прибрано."); await Go("Драйвер"); }));
                 }
-                var t = Two(live ? "Встановлення ще триває. Не вимикай ПК." : wait ? "Драйвер " + s.Version + " стане під час наступного перезапуску" : DrvSetup.Report(s, now), live ? null : wait ? "Якщо перезапуск не почався, перезапусти ПК сам протягом години або скасуй" : "Журнал: Drivers\\setup\\log.txt у папці програми"); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, b));
+                var t = Two(live ? "Встановлення ще триває. Не вимикай ПК." : wait ? (s.Rehearsal ? "Репетиція почнеться під час наступного перезапуску" : "Драйвер " + s.Version + " стане під час наступного перезапуску") : DrvSetup.Report(s, now), live ? null : wait ? "Якщо перезапуск не почався, перезапусти ПК сам протягом години або скасуй" : "Журнал: Drivers\\setup\\log.txt у папці програми"); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, b));
             }
+            else if (why == null) { p.Children.Add(H("Встановлення до входу")); var t = Two("Репетиція без драйвера", "Два перезапуски й екран до входу, як під час справжнього встановлення. Драйвер лишається як є"); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, Btn("Репетиція…", false, Rehearse))); }
             if (why != null) { var t = Two("Встановлення до входу зараз недоступне", char.ToUpper(why[0]) + why.Substring(1).TrimEnd('.') + ". Програма запропонує звичайне встановлення."); t.Margin = new Thickness(0); ((TextBlock)t.Children[0]).Foreground = B("Warn"); p.Children.Add(Row(null, t, null)); }
         }
         async Task SetupBack(SetupState s)
@@ -114,13 +127,13 @@ namespace Sharix
             string text = DrvSetup.Report(s, now); bool ok = s.Phase == "done" && now == s.Version;
             await Task.Run(() =>
             {
-                Engine.Log("driver setup result: " + s.Phase + ", " + text); if (s.Phase != "refused") Journal.Add("Драйвер", "Встановлення драйвера NVIDIA до входу", "Було " + (s.Old ?? "немає") + ", стало " + (now ?? "базовий драйвер Windows"), 2, null);
+                Engine.Log("driver setup result: " + s.Phase + ", " + text); if (s.Phase != "refused" && !s.Rehearsal) Journal.Add("Драйвер", "Встановлення драйвера NVIDIA до входу", "Було " + (s.Old ?? "немає") + ", стало " + (now ?? "базовий драйвер Windows"), 2, null);
                 // the NVIDIA profile needs a signed-in user on some PCs; everything already set is skipped
                 if (ok && s.Tweaks) try { using (Safety.Once("налаштування після драйвера NVIDIA")) Drv.After(new List<Dev>(), s.HadP0); } catch (Exception e) { Engine.Log("after driver: " + e.Message); }
                 try { if (Directory.Exists(io.New)) Directory.Delete(io.New, true); } catch (Exception e) { Engine.Log("setup folder: " + e.Message); }
                 s.Reported = true; DrvSetup.Save(io, s);
             });
-            await Go("Драйвер"); Say(text);
+            await Go("Драйвер"); Say(text); if (s.Rehearsal) { Msg.Show(this, text + "\n\nЧи був до входу екран із кроками, знаєш лише ти. Якщо його не було, напиши про це.", Title, MessageBoxButton.OK, s.Phase == "rehearsed" ? MessageBoxImage.Information : MessageBoxImage.Warning); return; }
             Msg.Show(this, text + (ok ? "\n\nКопія попереднього драйвера збережена. Якщо щось не так, натисни «Повернути попередній» у розділі «Драйвер»." : "\n\nУ розділі «Драйвер» можна " + (io.HasOld && s.Old != null && now != s.Old ? "повернути попередній драйвер або " : "") + "поставити драйвер звичайним способом."), Title, MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
             if (!ok) { drvOrdinary = true; await Go("Драйвер"); }
         }

@@ -27,13 +27,13 @@ namespace Sharix
     public class SetupPin { public string Id { get; set; } public int Core { get; set; } public bool High { get; set; } }
     public class SetupState
     {
-        // armed -> running -> done | restored | failed | limit;  refused = the driver was not touched;  interrupted = the PC stopped in the middle
+        // armed -> running -> done | restored | failed | limit;  refused = the driver was not touched;  interrupted = the PC stopped in the middle;  rehearsed = everything except the driver
         public string Phase { get; set; }
         public string Version { get; set; } public string Old { get; set; } public string Message { get; set; } public string Step { get; set; }
         public DateTime Armed { get; set; } public int Files { get; set; } public long Bytes { get; set; }
         public bool Tweaks { get; set; } public bool HadP0 { get; set; } public List<SetupPin> Pins { get; set; }
         public bool SearchSaved { get; set; } public int Search { get; set; }      // SearchOrderConfig before the start, -1 = there was no value
-        public bool Reported { get; set; }
+        public bool Reported { get; set; } public bool Rehearsal { get; set; }     // the driver is never touched and there is no package on the disk
     }
     // what decides whether the special way is allowed now
     public class SetupFacts { public bool Card = true, OnBattery, Updates, Cs2, SafeMode; public int BitLocker; /* 0 off or suspended, 1 on, 2 unknown */ public long Free = long.MaxValue; }
@@ -51,7 +51,7 @@ namespace Sharix
         public abstract void Settings(SetupState s);
         public abstract void CreateService(); public abstract void RemoveService();
         public abstract void Settle();                                               // wait until Windows has finished starting devices
-        public abstract void Restart();
+        public abstract void Wait(double seconds); public abstract void Restart();
         public abstract void Tell(int step, int from, int to, double minutes, string text);
         public abstract void Log(string s);
         public abstract double Minutes { get; }                                      // since the start of the service
@@ -90,8 +90,8 @@ namespace Sharix
         public static void Arm(SetupIo io, SetupState s)
         {
             var why = Why(io.Facts(), false); if (why != null) throw new Exception(why);
-            why = io.BadFiles(s); if (why != null) throw new Exception(why);
-            var o = io.Read(Search, "SearchOrderConfig"); s.SearchSaved = true; s.Search = o == null ? -1 : Convert.ToInt32(o);
+            why = s.Rehearsal ? null : io.BadFiles(s); if (why != null) throw new Exception(why);
+            if (!s.Rehearsal) { var o = io.Read(Search, "SearchOrderConfig"); s.SearchSaved = true; s.Search = o == null ? -1 : Convert.ToInt32(o); }
             s.Phase = "armed"; s.Armed = io.Now; s.Reported = false; s.Message = s.Step = null;
             io.Write(Reg, "Attempts", 0); Save(io, s);
             try { io.CreateService(); if (!Engine.Same(io.Read(Svc, "Start"), 2)) throw new Exception("Windows не записала одноразову службу"); }
@@ -116,9 +116,10 @@ namespace Sharix
             var s = Load(io); io.Log("start, attempt " + n + ", phase " + (s == null ? "none" : s.Phase)); io.RemoveService();
             if (s == null || s.Phase != "armed") return false;                       // "running" stays: the program reports an interrupted attempt
             string no = n > 1 ? "це вже друга спроба, а дозволена одна" : Math.Abs((io.Now - s.Armed).TotalMinutes) > Fresh ? "від підготовки до перезапуску минуло забагато часу" : null;
-            if (no == null) { io.Tell(1, 0, 8, 1, "Перевіряю файли"); io.Settle(); no = Why(io.Facts(), true) ?? io.BadFiles(s); }
+            if (no == null) { io.Tell(1, 0, 8, 1, "Перевіряю файли"); io.Settle(); no = Why(io.Facts(), true) ?? (s.Rehearsal ? null : io.BadFiles(s)); }
             if (no != null) { s.Phase = "refused"; s.Message = no; Save(io, s); io.Log("refused: " + no); return false; }
 
+            if (s.Rehearsal) { Rehearse(io, s); return true; }
             s.Phase = "running"; Save(io, s); string end = "failed";
             try
             {
@@ -139,6 +140,19 @@ namespace Sharix
                 if (end == "failed" && late) end = "limit";
             }
             Finish(io, s, end); io.Tell(4, 100, 100, 0, "Перезапускаю Windows"); return true;
+        }
+        // same service, screen, restarts and report; only looks at the driver
+        static void Rehearse(SetupIo io, SetupState s)
+        {
+            s.Phase = "running"; Save(io, s); Step(io, s, "репетиція"); string end = "failed";
+            try
+            {
+                io.Log("rehearsal: driver " + (io.Card() ?? "none") + ", files " + string.Join(" ", io.Infs()));
+                io.Tell(2, 8, 25, 0.3, "Репетиція: старий драйвер не чіпаю"); io.Wait(20); io.Tell(3, 25, 88, 0.6, "Репетиція: новий драйвер не ставлю"); io.Wait(40); io.Tell(4, 88, 97, 0.2, "Репетиція: налаштування не міняю"); io.Wait(10);
+                var now = io.Card(); if (now != s.Old) throw new Exception("версія драйвера стала " + (now ?? "невідома")); end = "rehearsed"; s.Message = null;
+            }
+            catch (Exception e) { io.Log("ERROR " + e); s.Message = e.Message; }
+            Finish(io, s, end); io.Tell(4, 100, 100, 0, "Перезапускаю Windows");
         }
         public static void Finish(SetupIo io, SetupState s, string phase)
         {
@@ -173,6 +187,7 @@ namespace Sharix
         public static string Report(SetupState s, string now)
         {
             string card = "Зараз стоїть: " + (now ?? "базовий драйвер Windows") + "."; string m = (s.Message ?? "").TrimEnd('.');
+            if (s.Rehearsal) return s.Phase == "rehearsed" ? "Репетиція пройшла, драйвер не чіпали. " + card : "Репетиція не вдалася: " + (m == "" ? "причина невідома" : m) + ". Драйвер не чіпали. " + card;
             if (s.Phase == "done") return now == s.Version ? "Драйвер " + s.Version + " встановлено до входу у Windows. Було: " + (s.Old ?? "немає") + "." : "Драйвер " + s.Version + " встановився, але після перезапуску працює інший. " + card;
             if (s.Phase == "restored") return "Новий драйвер не став: " + m + ". Програма повернула попередній. " + card;
             if (s.Phase == "refused") return "Драйвер не чіпали: " + m + ". " + card;
@@ -300,11 +315,20 @@ namespace Sharix
                 if (s.Old != null && !HasOld) throw new Exception("не вдалося зберегти копію драйвера, який стоїть зараз");
                 s.Pins = Dev.Scan().Where(d => d.Kind == "Відеокарта" || d.Kind == "Звук").Select(d => new SetupPin { Id = d.Id, Core = d.Core, High = d.High }).ToList();
                 var p0 = Catalog.Build().FirstOrDefault(t => t.Id == "p0"); s.HadP0 = p0 != null && Engine.State(p0) == 2;
-                // copies in the protected folder: the program itself may lie where any program can replace it
-                File.Copy(Assembly.GetExecutingAssembly().Location, Exe, true); using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("SharixScreen.exe")) using (var f = File.Create(Screen)) r.CopyTo(f);
-                return s;
+                Helpers(); return s;
             }
             catch (Exception) { Clean(); throw; }
+        }
+        // nothing is downloaded or unpacked, so a real installation could not start from this even by mistake
+        public SetupState PrepareRehearsal(Action<string> say)
+        {
+            var why = DrvSetup.Why(Facts(), false); if (why != null) throw new Exception(why); Safety.Before("репетиція встановлення драйвера");
+            try { say("Готую репетицію…"); Clean(); Directory.CreateDirectory(Root); Helpers(); return new SetupState { Rehearsal = true, Version = "репетиція", Old = Card() }; } catch (Exception) { Clean(); throw; }
+        }
+        static void Helpers()
+        {
+            // copies in the protected folder: the program itself may lie where any program can replace it
+            File.Copy(Assembly.GetExecutingAssembly().Location, Exe, true); using (var r = Assembly.GetExecutingAssembly().GetManifestResourceStream("SharixScreen.exe")) using (var f = File.Create(Screen)) r.CopyTo(f);
         }
         public static void Clean() { if (Directory.Exists(Root)) Directory.Delete(Root, true); }
 
@@ -315,6 +339,7 @@ namespace Sharix
         }
         public override void RemoveService() { if (Read(DrvSetup.Svc, "ImagePath") != null) try { Engine.Run("sc.exe", "delete " + DrvSetup.Service, true); } catch (Exception e) { Log("service: " + e.Message); } }
         public static bool ServiceRuns() { try { using (var s = new ServiceController(DrvSetup.Service)) return s.Status != ServiceControllerStatus.Stopped; } catch (Exception) { return false; } }
+        public override void Wait(double seconds) { Thread.Sleep((int)(seconds * 1000)); }
         public override void Restart()
         {
             for (int i = 0; i < 6; i++) { if (Run("shutdown.exe", "/r /t 5 /d p:2:4", 1) == 0) return; Thread.Sleep(10000); }

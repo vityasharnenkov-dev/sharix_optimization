@@ -27,7 +27,7 @@ namespace Sharix
         public override SetupFacts Facts() { return F; } public override string BadFiles(SetupState s) { return FilesWhy; } public override string Card() { return Driver; } public override List<string> Infs() { return Inf.ToList(); }
         public override void Settings(SetupState s) { Op("settings"); SettingsRuns++; if (BadSettings) throw new Exception("settings"); }
         public override void CreateService() { Op("create"); R[DrvSetup.Svc + "|Start"] = 2; R[DrvSetup.Svc + "|ImagePath"] = "x"; } public override void RemoveService() { Op("delete service"); R.Remove(DrvSetup.Svc + "|Start"); R.Remove(DrvSetup.Svc + "|ImagePath"); }
-        public override void Settle() { } public override void Restart() { Restarts++; }
+        public override void Settle() { } public override void Wait(double s) { Op("wait"); Clock += s / 60; } public override void Restart() { Restarts++; }
         public override void Tell(int step, int from, int to, double m, string t) { if (from < LastPercent && step < 4) Backwards = true; LastPercent = from; } public override void Log(string s) { }
         public override double Minutes { get { return Clock; } } public override DateTime Now { get { return Time; } } public override string New { get { return "new"; } } public override string OldDir { get { return "old"; } } public override bool HasOld { get { return Kept; } }
 
@@ -85,6 +85,12 @@ namespace Sharix
             f = Ready(); f.R.Remove(DrvSetup.Reg + "|State"); ck("lost plan: nothing done", f.PowerOn() == 0 && f.Changes == 0 && !f.Armed);
             f = Ready(); f.R[DrvSetup.Reg + "|State"] = "{broken"; ck("broken plan: nothing done", f.PowerOn() == 0 && f.Changes == 0 && !f.Armed);
             f = Ready(); f.R.Remove(DrvSetup.Svc + "|Start"); ck("service never ran: reported", DrvSetup.Recover(f, false).Phase == "refused"); f = Ready(); ck("waiting for the restart is left alone", DrvSetup.Recover(f, false).Phase == "armed" && f.Armed); DrvSetup.Cancel(f); ck("cancelled", !f.Armed && DrvSetup.Load(f) == null && f.PowerOn() == 0);
+
+            // rehearsal
+            f = new FakePc(); f.R[S] = 1; f.FilesWhy = "no package"; Action arm = () => { DrvSetup.Arm(f, new SetupState { Rehearsal = true, Version = "r", Old = "610.47" }); f.Did.Clear(); f.Ops = 0; }; arm(); loops = f.PowerOn(); s = DrvSetup.Recover(f, false);
+            ck("rehearsal: one restart, nothing changed", s.Phase == "rehearsed" && loops == 1 && f.Changes == 0 && f.SettingsRuns == 0 && Normal(f) && f.Driver == "610.47" && f.Did[0] == "write Start=4" && !f.Did.Any(x => x.Contains("SearchOrderConfig"))); all = f.Ops; ck("rehearsal: report", DrvSetup.Report(s, f.Card()).StartsWith("Репетиція пройшла"));
+            bool calm = true; for (int i = 0; i < all; i++) { f = new FakePc(); f.R[S] = 1; arm(); f.CutAt = i; loops = f.PowerOn(); f.On = true; s = DrvSetup.Recover(f, false); if (f.Changes != 0 || f.Armed || loops > 2 || s.Phase == "running" || s.Phase == "armed") calm = false; } ck("rehearsal: power cut at each of " + all + " actions is harmless", calm && all > 8);
+            ck("rehearsal question says the driver stays", Shell.RehearsalAsk.Contains("Драйвер не чіпаємо") && Msg.Verb(Shell.RehearsalAsk) == "Перезапустити");
 
             // reasons to refuse
             Func<Action<SetupFacts>, string> why = a => { var x = new SetupFacts(); a(x); return DrvSetup.Why(x, false); }; ck("allowed on a good PC", why(x => { }) == null);
