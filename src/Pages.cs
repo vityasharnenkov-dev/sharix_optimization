@@ -214,7 +214,7 @@ namespace Sharix
                     foreach (var x in d.Take(8)) add(x.Name, x.Count + " викликів, у середньому " + (x.Sum / x.Count).ToString("0.0") + " мкс, навантаження одного ядра " + (x.Sum / 15e6 * 100).ToString("0.00") + "%", x.Max.ToString("0") + " мкс", x.Max < 500 ? "Ink" : "Warn");
                     res.Children.Add(H("Паузи ядер"));
                     for (int c = 0; c < st.Length; c++) add("Ядро " + c, null, st[c].ToString("0") + " мкс", "Ink");
-                    Cards(res); Lat.Save(r); Say("Тести завершено.");
+                    Cards(res); Lat.Save(r); History.Add(FromLatency(r)); Say("Тести завершено.");
                 }
                 catch (Exception e) { Say("Не вийшло: " + e.Message); Engine.Log("latency " + e); }
                 finally { page.IsEnabled = true; }
@@ -241,7 +241,7 @@ namespace Sharix
             Func<Task> speed = async () =>
             {
                 if (idle == null) idle = await Net.Ping("1.1.1.1", 20, 60, null);
-                Say("Міряю швидкість завантаження…"); var d = await Net.Load(false, 4); Say("Міряю швидкість віддачі…"); var up = await Net.Load(true, 4);
+                Say("Міряю швидкість завантаження…"); var d = await Net.Load(false, 4); Say("Міряю швидкість віддачі…"); var up = await Net.Load(true, 4); History.Add(new BenchRec { Kind = "Інтернет", Sec = 10, M = new List<Metric> { new Metric { N = "Пінг під навантаженням", V = Math.Max(d.Loaded.Avg, up.Loaded.Avg), U = "мс", B = -1, T = "До Cloudflare, коли канал зайнятий" }, new Metric { N = "Пінг у спокої", V = idle.Avg, U = "мс", B = -1, T = "До Cloudflare" }, new Metric { N = "Завантаження", V = d.Mbps, U = "Мбіт/с", B = 1, T = "Швидкість завантаження" }, new Metric { N = "Віддача", V = up.Mbps, U = "Мбіт/с", B = 1, T = "Швидкість віддачі" } } });
                 res.Children.Add(H("Швидкість")); add("Завантаження", "Пінг під навантаженням: " + ms(d.Loaded), d.Mbps.ToString("0") + " Мбіт/с", "Ink"); add("Віддача", "Пінг під навантаженням: " + ms(up.Loaded), up.Mbps.ToString("0") + " Мбіт/с", "Ink");
                 bool both = idle.Ok && d.Loaded.Ok && up.Loaded.Ok; double ex = both ? Math.Max(0, Math.Max(d.Loaded.Avg, up.Loaded.Avg) - idle.Avg) : 0; var gr = both ? Net.Grade(ex) : "немає даних";
                 add("Пінг, коли інтернет зайнятий", both ? "Росте на " + ex.ToString("0") + " мс. Якщо оцінка C або D, увімкни в роутері QoS або SQM: тоді чуже завантаження не псуватиме гру" : "Сервер не відповів під навантаженням", gr, !both || gr == "C" || gr == "D" ? "Warn" : "Good");

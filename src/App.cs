@@ -22,7 +22,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Sharix Optimization")]
 [assembly: AssemblyProduct("Sharix Optimization")]
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 namespace Sharix
 {
@@ -55,8 +55,8 @@ namespace Sharix
                     Engine.Run("shutdown.exe", "/r /t 3", false);
             };
             Action<string, string, Func<Task<UIElement>>> add = (n, icon, f) => { pages[n] = f; icons.Add(icon); };
-            add("Огляд", "\uE9D9", Overview); add("Твіки", "\uE90F", Tweaks); add("Профілі", "\uE7FC", ProfilesPage); add("Ігри", "\uE768", Games); add("Драйвер", "\uE7F4", Driver); add("Живлення", "\uE945", PowerPage);
-            add("Ядра", "\uE9E9", CoresPage); add("Пристрої", "\uE950", Devices); add("Процеси", "\uE9F9", ProcessPage); add("Тести", "\uE916", Latency); add("Стрес-тест", "\uEC4A", StressPage); add("Мережа", "\uE774", Network); add("Автозапуск", "\uE7E8", Startup);
+            add("Огляд", "\uE80F", Overview); add("Твіки", "\uE90F", Tweaks); add("Профілі", "\uE7FC", ProfilesPage); add("Ігри", "\uE768", Games); add("Драйвер", "\uE7F4", Driver); add("Живлення", "\uE945", PowerPage);
+            add("Ядра", "\uE9E9", CoresPage); add("Пристрої", "\uE950", Devices); add("Процеси", "\uE9F9", ProcessPage); add("Бенчмарк", "\uE9D9", BenchPage); add("Тести", "\uE916", Latency); add("Стрес-тест", "\uEC4A", StressPage); add("Мережа", "\uE774", Network); add("Автозапуск", "\uE7E8", Startup);
             add("Програми", "\uE71D", Programs); add("Очищення", "\uE74D", Clean); add("Виправлення", "\uE777", RepairPage); add("FACEIT", "\uEA18", FaceitPage); add("Стабільність", "\uE95E", Stability); add("Журнал", "\uE81C", JournalView); add("Рейтинг", "\uE734", RatingPage);
             var bar = (StackPanel)root.FindName("Nav");
             foreach (var name in pages.Keys)
@@ -603,7 +603,8 @@ namespace Sharix
             var app = new Application();
             app.DispatcherUnhandledException += (s, e) => { Engine.Log("CRASH " + e.Exception); MessageBox.Show(e.Exception.Message, "Sharix Optimization"); e.Handled = true; };
             var w = new Shell();
-            if (a.Length >= 2 && a[0] == "--shots") w.Loaded += async (s, e) => { if (a.Length > 2) await ShotRun(w, a[1], a[2]); else await Shots(w, a[1]); app.Shutdown(); };
+            if (a.Length == 2 && (a[0] == "--benchtest" || a[0] == "--benchfull")) w.Loaded += async (s, e) => { var o = new StringBuilder(); int bad = 0; try { await BenchTest.Live((n, ok) => { o.AppendLine((ok ? "PASS " : "FAIL ") + n); if (!ok) bad++; }, o, a[0] == "--benchfull"); } catch (Exception x) { o.AppendLine("FAIL " + x); bad++; } File.WriteAllText(a[1], o.ToString(), Encoding.UTF8); app.Shutdown(bad); };
+            else if (a.Length >= 2 && a[0] == "--shots") w.Loaded += async (s, e) => { if (a.Length > 2) await ShotRun(w, a[1], a[2]); else await Shots(w, a[1]); app.Shutdown(); };
             else w.Loaded += (s, e) => { w.Start(); w.Updates(); };
             return app.Run(w);
         }
@@ -628,6 +629,7 @@ namespace Sharix
         {
             bool press = name == "Тести" || name == "Мережа";
             OnlineTest.Mock mock = null; if (name == "Рейтинг" && !Online.Ready) { mock = new OnlineTest.Mock { Rows = OnlineTest.Fill }; Online.Url = mock.Url; Online.Key = "test"; }
+            if (name == "Історія") { w.ShowBench("Історія"); name = "Бенчмарк"; } else if (name == "Бенчмарк") w.ShowBench("Тест");
             if (name == "Карта") { w.ShowNic(); name = "Мережа"; press = false; }
             if (name == "Чіпсет") { w.ShowChipset(); name = "Драйвер"; await w.Go(name); await Task.Delay(9000); } else await w.Go(name); await Task.Delay(500); var pg = (ContentControl)((Grid)w.Content).FindName("Page"); var body = (StackPanel)pg.Content;
             Func<DependencyObject, Button> find = null; find = d => { if (d is Button) return (Button)d; for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) { var x = find(VisualTreeHelper.GetChild(d, i)); if (x != null) return x; } return null; };
@@ -689,7 +691,7 @@ namespace Sharix
                     ck("nvidia profile restored", Nv.Snapshot() == nv0 && Nv.IsOn() == was); o.AppendLine("     nv before: " + nv0 + " / after: " + Nv.Snapshot());
                 }
                 else o.AppendLine("     nvidia profile not available");
-                ck("fps cap replaced", Cs2.WithCap("a\r\nfps_max \"0\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"", 330) == "a\r\nfps_max \"330\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"");
+                BenchTest.Math1(ck); ck("fps cap replaced", Cs2.WithCap("a\r\nfps_max \"0\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"", 330) == "a\r\nfps_max \"330\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"");
                 ck("fps cap added", Cs2.GetCap(Cs2.WithCap("echo hi", 300)) == 300); ck("commented cap ignored", Cs2.GetCap("// fps_max \"400\"") == -1);
                 string v0 = "\"setting.defaultres\"\t\t\"1440\"\n\"setting.defaultresheight\"\t\t\"1080\"\n\"setting.fullscreen\"\t\t\"0\"\n\"setting.coop_fullscreen\"\t\t\"1\"\n\"setting.aspectratiomode\"\t\t\"1\"\n\"setting.mat_vsync\"\t\t\"0\"", v1 = Scale.WithMode(v0, 1280, 960, 240);
                 ck("cs2 mode edited, the rest kept", Scale.Value(v1, "defaultres") == "1280" && Scale.Value(v1, "defaultresheight") == "960" && Scale.Value(v1, "fullscreen") == "1" && Scale.Value(v1, "coop_fullscreen") == "0" && Scale.Value(v1, "aspectratiomode") == "0" && Scale.Value(v1, "mat_vsync") == "0" && v1.Length == v0.Length - 1); ck("screen modes", Scale.MaxHz(1920, 1080) >= 60 && Scale.MaxHz(1, 1) == 0);
@@ -700,7 +702,7 @@ namespace Sharix
                 try { TimerTask.On(); System.Threading.Thread.Sleep(1500); ck("timer task created", TimerTask.IsOn()); ck("timer process runs", Process.GetProcessesByName("SharixTimer").Length == 1); }
                 finally { TimerTask.Undo(null); TimerTask.PackTask = pack; TimerTask.OwnTask = own; }
                 System.Threading.Thread.Sleep(500); ck("timer process stopped", Process.GetProcessesByName("SharixTimer").Length == 0);
-                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Точки відновлення", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
+                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Точки відновлення", "Останній результат", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
                 var list = Catalog.Build(); ck("unique ids", list.Select(x => x.Id).Distinct().Count() == list.Count);
             }
             catch (Exception e) { ck("exception: " + e, false); }

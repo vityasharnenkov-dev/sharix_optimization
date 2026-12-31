@@ -26,6 +26,7 @@ namespace Sharix
         static string Section(string id) { return id.StartsWith("net:") ? "Мережа" : id.StartsWith("irq:") ? "Пристрої" : id.StartsWith("game:") ? "Ігри" : id.StartsWith("auto:") ? "Автозапуск" : id.StartsWith("faceit") ? "FACEIT" : id.StartsWith("msi:") || id.StartsWith("amd") ? "Драйвер" : "Твіки"; }
 
         public static void Add(string page, string what, string detail, int fps, string id) { Write(new Entry1 { At = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Page = page, What = what, Detail = detail, Fps = fps, Id = id }); }
+        public static void Bench(string kind, double avg, double low) { Write(new Entry1 { At = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Page = "Бенчмарк", What = kind, Avg = Math.Round(avg, 1), Low = Math.Round(low, 1) }); }
         public static void Bench(double avg, double low) { Write(new Entry1 { At = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Page = "Бенчмарк", What = "Бенчмарк", Avg = avg, Low = low }); }
         static void Write(Entry1 e)
         {
@@ -98,8 +99,8 @@ namespace Sharix
                 DateTime at; var when = DateTime.TryParse(x.At, out at) ? at.ToString("dd.MM HH:mm") : x.At; UIElement right;
                 if (x.Avg > 0)
                 {
-                    int i = bench.IndexOf(x); var prev = i > 0 ? bench[i - 1] : null; double dl = prev == null ? 0 : x.Low - prev.Low, da = prev == null ? 0 : x.Avg - prev.Avg; Func<double, string> sg = v => (v >= 0 ? "+" : "") + v.ToString("0.#");
-                    var tb = Two("Бенчмарк: середній " + x.Avg.ToString("0.#") + ", 1% low " + x.Low.ToString("0.#"), when + (prev == null ? ". Перший запис" : ". Проти попереднього: середній " + sg(da) + ", 1% low " + sg(dl) + (Math.Abs(dl) < prev.Low * 0.03 && Math.Abs(da) < prev.Avg * 0.03 ? ". Це в межах похибки, повтори тест" : ""))); tb.Margin = new Thickness(0, 0, 16, 0);
+                    int i = bench.IndexOf(x); var prev = bench.Take(i).LastOrDefault(y => y.What == x.What); double dl = prev == null ? 0 : x.Low - prev.Low, da = prev == null ? 0 : x.Avg - prev.Avg; Func<double, string> sg = v => (v >= 0 ? "+" : "") + v.ToString("0.#");
+                    var tb = Two(x.What + ": середній " + x.Avg.ToString("0.#") + ", 1% low " + x.Low.ToString("0.#"), when + (prev == null ? ". Перший запис" : ". Проти попереднього: середній " + sg(da) + ", 1% low " + sg(dl) + (Math.Abs(dl) < prev.Low * 0.03 && Math.Abs(da) < prev.Avg * 0.03 ? ". Це в межах похибки, повтори тест" : ""))); tb.Margin = new Thickness(0, 0, 16, 0);
                     p.Children.Add(Row(null, tb, Text(prev == null ? "старт" : sg(dl), 19, prev == null || Math.Abs(dl) < prev.Low * 0.03 ? "Ink" : dl > 0 ? "Good" : "Warn"))); continue;
                 }
                 var mark = Text(x.Fps == 2 ? "може змінити FPS" : x.Fps == 1 ? "вплив малий" : "FPS не змінює", 13, x.Fps == 2 ? "Warn" : "Muted"); mark.VerticalAlignment = VerticalAlignment.Center; right = mark; var t = tweaks.FirstOrDefault(k => k.Id == x.Id);
