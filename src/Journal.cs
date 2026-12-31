@@ -22,8 +22,8 @@ namespace Sharix
     {
         public static bool Off; public static string File1 = Path.Combine(Path.GetDirectoryName(Engine.LogFile), "journal.jsonl"); static readonly object gate = new object();
         static readonly string[] Strong = { "power", "nvprofile", "cs2prio", "hvci", "faceit-hvci", "faceit-vbs", "mitig", "p0", "hags", "mpo", "gamemode", "amdlag", "amdvsync", "amdtex", "amdcache", "amdulps" }, Weak = { "timer", "foreground", "throttle", "bgtasks", "mmcss", "dvr", "mousethrottle", "fso", "maint", "bgapps", "sysmain", "search", "xbox", "telemetry", "anim" };
-        public static int Impact(string id) { return id.StartsWith("irq:") || id.StartsWith("game:") || Strong.Contains(id) ? 2 : id.StartsWith("msi:") || id.StartsWith("auto:") || Weak.Contains(id) ? 1 : 0; }
-        static string Section(string id) { return id.StartsWith("irq:") ? "Пристрої" : id.StartsWith("game:") ? "Ігри" : id.StartsWith("auto:") ? "Автозапуск" : id.StartsWith("faceit") ? "FACEIT" : id.StartsWith("msi:") || id.StartsWith("amd") ? "Драйвер" : "Твіки"; }
+        public static int Impact(string id) { return id.StartsWith("irq:") || id.StartsWith("net:") || id.StartsWith("game:") || Strong.Contains(id) ? 2 : id.StartsWith("msi:") || id.StartsWith("auto:") || Weak.Contains(id) ? 1 : 0; }
+        static string Section(string id) { return id.StartsWith("net:") ? "Мережа" : id.StartsWith("irq:") ? "Пристрої" : id.StartsWith("game:") ? "Ігри" : id.StartsWith("auto:") ? "Автозапуск" : id.StartsWith("faceit") ? "FACEIT" : id.StartsWith("msi:") || id.StartsWith("amd") ? "Драйвер" : "Твіки"; }
 
         public static void Add(string page, string what, string detail, int fps, string id) { Write(new Entry1 { At = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Page = page, What = what, Detail = detail, Fps = fps, Id = id }); }
         public static void Bench(double avg, double low) { Write(new Entry1 { At = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), Page = "Бенчмарк", What = "Бенчмарк", Avg = avg, Low = low }); }

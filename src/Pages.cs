@@ -223,16 +223,16 @@ namespace Sharix
         }
 
         // ---------------------------------------------------------------- internet
-        Task<UIElement> Network()
+        Task<UIElement> NetTests()
         {
             var p = Head("Мережа", "Перевіряє шлях до роутера й інтернету, швидкість, пінг під навантаженням, сервери CS2 і DNS. Триває близько 25 секунд і на швидкому каналі може витратити кілька сотень мегабайтів.");
-            var res = new StackPanel(); Action<string, string, string, string> add = (t, s, v, col) => { var two = Two(t, s); two.Margin = new Thickness(0, 0, 16, 0); res.Children.Add(Row(null, two, Text(v, 19, col))); };
+            NetTabs(p); var res = new StackPanel(); Action<string, string, string, string> add = (t, s, v, col) => { var two = Two(t, s); two.Margin = new Thickness(0, 0, 16, 0); res.Children.Add(Row(null, two, Text(v, 19, col))); };
             Func<PingStat, string> det = x => x.Ok ? "коливання " + x.Jitter.ToString("0.0") + " мс, найгірший " + x.Max + " мс, втрати " + x.Loss.ToString("0.#") + "%" : "сервер не відповідає";
             Func<PingStat, string> ms = x => x.Ok ? x.Avg.ToString("0.0") + " мс" : "немає";
             PingStat idle = null;
             Func<Task> ping = async () =>
             {
-                Say("Перевіряю шлях до роутера й інтернету…"); var gw = await Task.Run(() => Net.Gateway()); var nic = Net.Nic();
+                Say("Перевіряю шлях до роутера й інтернету…"); var gw = await Task.Run(() => Net.Gateway()); var nic = Net.MainNic();
                 var g = gw == null ? Task.FromResult(new PingStat()) : Net.Ping(gw, 60, 60, null); var c = Net.Ping("1.1.1.1", 60, 60, null); var q = Net.Ping("8.8.8.8", 60, 60, null); await Task.WhenAll(g, c, q); idle = c.Result;
                 res.Children.Add(H("Якість з'єднання"));
                 if (nic != null) add(nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "Кабель", nic.Description, (nic.Speed / 1e6).ToString("0") + " Мбіт/с", nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Warn" : "Ink");

@@ -202,12 +202,12 @@ namespace Sharix
                     catch (SocketException) { if (ok.Count == 0 && n == names[1]) return -1; }
             return ok.Count == 0 ? -1 : ok.OrderBy(x => x).Skip(ok.Count / 2).First();
         }
-        public static NetworkInterface Nic()
+        public static NetworkInterface MainNic()
         {
             return NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback
                 && n.GetIPProperties().GatewayAddresses.Any(a => a.Address.AddressFamily == AddressFamily.InterNetwork && a.Address.ToString() != "0.0.0.0"));
         }
-        public static string Gateway() { var n = Nic(); return n == null ? null : n.GetIPProperties().GatewayAddresses.Select(a => a.Address).First(a => a.AddressFamily == AddressFamily.InterNetwork).ToString(); }
-        public static string SystemDns() { var n = Nic(); return n == null ? null : n.GetIPProperties().DnsAddresses.Select(a => a.ToString()).FirstOrDefault(); }
+        public static string Gateway() { var n = MainNic(); return n == null ? null : n.GetIPProperties().GatewayAddresses.Select(a => a.Address).First(a => a.AddressFamily == AddressFamily.InterNetwork).ToString(); }
+        public static string SystemDns() { var n = MainNic(); return n == null ? null : n.GetIPProperties().DnsAddresses.Select(a => a.ToString()).FirstOrDefault(); }
     }
 }
