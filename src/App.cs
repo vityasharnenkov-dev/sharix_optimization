@@ -22,7 +22,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Sharix Optimization")]
 [assembly: AssemblyProduct("Sharix Optimization")]
-[assembly: AssemblyVersion("1.11.0.0")]
+[assembly: AssemblyVersion("1.12.0.0")]
 
 namespace Sharix
 {

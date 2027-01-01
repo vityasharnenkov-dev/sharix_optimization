@@ -1,8 +1,8 @@
 {
-    "version":  "1.11.0",
-    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.11.0/Sharix%20Optimization.exe",
-    "sha256":  "804A2433893D41118F361E2848736AC6020CDE061C83EA239A210401320DF406",
-    "size":  1106432,
-    "notes":  "Швидкий Alt+Tab у CS2, усі рекомендовані твіки одним списком зі скасуванням, фіксація частоти відеокарти NVIDIA з порівнянням у CS2, повніший профіль NVIDIA. Бенчмарк по повтору прибрано",
-    "signature":  "uoFDcv52sGzE9nwMndnS6UuptC5RownIKha3LUCSKOzYtXNxXDUXjN9EDyCz0I92KbavO9lGpQknkPtefa2KzEU6gtb180ghrougwHbPenL4enTmdF2jPMKCMYcglX2cOqwyiMbVCDKaA0z58pQrgLoyXEABPk4cHbd37L5TI39LAILSAwTWxbJhYzvaayi5LFpCqxeVdAD+1/7usgdtTRG6KRnzHqvJtbLpxZKYj34TzVdkmUBU4BaBQdMPa5PvQcT/NtWjU+F1W3/xXKmEgLoDas4vpoGzGA6bJjFgjGuUCIpBPa6PC2e9BPrnEyB9ifSp1/MrdrEaDdtvs4L6hN6AW7EQfuaGD9khTAw3c1qc/WhXhTFo8/2Yr5cD6Ew4VRkH4V6ISBKyzi2+Ioncsnzh3Iq3odZ+k0IhiSBq3cTpvGfTF5lBm3YeMWMZxg5dMTEZM5ArT5zCm6ayWRY87Jp1xiVQRYNaHdlRdGRXooiPPTJS4wKxqnWSqyvaRYal"
+    "version":  "1.12.0",
+    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.12.0/Sharix%20Optimization.exe",
+    "sha256":  "0A20DB4126FB310ECB2E98359C511BA64C3E50438DFBF88E4979387AC5DB9F9F",
+    "size":  1274880,
+    "notes":  "Сторінка «Графіка CS2» з трьома наборами й поверненням, автотест налаштувань CS2, сторінка «Поради», оцінки драйверів NVIDIA (Stable, Unstable або «Мало даних»), перевірка оверлеїв, гра без ядра 0 і окремий перемикач VBS. Автотест і перемикач VBS на справжньому ПК ще не пробували. Не вимикай VBS, якщо граєш на FACEIT. Оцінки драйверів підсумовують чужі відгуки, це не гарантія",
+    "signature":  "RXyQjDIgpreXayqvybbhjm062DLUQbhc4HToUKC0L44M00YXzgKaPKI70bk2WUyMw2zk91KNenLMB/amquKGvvq44AuOO/SsF3d9tqMRyYES0BrWRwWKfOnW/NmWaUOu62nonvWhuvFi7Dk+c/utozFPrXK9QKAZn128MXgCP7rwXIgq9M/+TwpKmQmihWWH0Zj5iDAyqVzMRooSN4cqK/Y7n3/R2/t9LtjjBDEaoOm7myWDN7XycEnkDbBujIWFKtm1S/wmTxfGdzxDir7WEbVM9j4CglOa6Eb6BU+A6odnisSkexeZ99iEvrjdAOhHcYbHOsg9GlaQM6jua8pJjQoggj1hVC44+TAkiGM6/xpv0q69ZVpqJH2mJLcP7tAG7q8RfoXAXY77vOL8G2NYiUv+YLS4W7jag8tumz+7DnUDTuzNcfhaZrDz/jgRjjQbEhOMBZBhCbdFM8bVclVtMjZFe8CIubqpXBxZqWKWpF3eHCiRYWywYUYWB+2DmEQ3"
 }
