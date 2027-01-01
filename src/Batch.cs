@@ -21,12 +21,12 @@ namespace Sharix
         public static string Key = @"SOFTWARE\SharixOptimization\Batch"; static JavaScriptSerializer Js { get { return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }; } }
         // things some people use every day: never chosen for them, even if one becomes recommended
         static readonly Dictionary<string, string> Used = new Dictionary<string, string> { { "xbox", "вимикає служби Xbox" }, { "print", "вимикає друк" }, { "toasts", "вимикає сповіщення" }, { "search", "сповільнює пошук" }, { "bgapps", "без сповіщень програм" }, { "wudrivers", "драйвери вручну" }, { "widgets", "прибирає віджети" } };
-        static readonly HashSet<string> Weak = new HashSet<string> { "hvci", "mitig" };
+        static readonly HashSet<string> Weak = new HashSet<string> { "hvci", "mitig", "vbs" }, Never = new HashSet<string> { "vbs" };      // Never: not even offered in the list
         public static bool Weakens(Tweak t) { return t.Risk == "care" || Weak.Contains(t.Id); }
         public static bool Default(Tweak t) { return t.Recommended && t.Risk == "" && !Weakens(t) && !Used.ContainsKey(t.Id); }
         public static string Tag(Tweak t) { string s; return Weakens(t) ? "послаблює захист" : Default(t) ? "рекомендовано" : Used.TryGetValue(t.Id, out s) ? s : t.Risk == "test" ? "допомагає не всім" : "за бажанням"; }
         // recommended first, then the optional ones, the dangerous ones last; enabled and unsuitable ones are not offered
-        public static List<Tweak> Offer(IEnumerable<Tweak> all, Func<Tweak, int> state) { return all.Where(t => { int s = state(t); return s == 0 || s == 1; }).OrderBy(t => Default(t) ? 0 : Weakens(t) ? 2 : 1).ToList(); }
+        public static List<Tweak> Offer(IEnumerable<Tweak> all, Func<Tweak, int> state) { return all.Where(t => !Never.Contains(t.Id)).Where(t => { int s = state(t); return s == 0 || s == 1; }).OrderBy(t => Default(t) ? 0 : Weakens(t) ? 2 : 1).ToList(); }
 
         static void Save(BatchRec b) { using (var k = Registry.LocalMachine.CreateSubKey(Key)) if (b == null || b.Items.Count == 0) k.DeleteValue("Last", false); else k.SetValue("Last", Js.Serialize(b)); }
         public static BatchRec Last() { try { var s = Engine.Read("HKLM", Key, "Last") as string; return s == null ? null : Js.Deserialize<BatchRec>(s); } catch (Exception e) { Engine.Log("batch: " + e.Message); return null; } }
@@ -100,9 +100,9 @@ namespace Sharix
     {
         public static void Run(Action<string, bool> ck, StringBuilder o)
         {
-            var real = Catalog.Build(); var def = real.Where(Batch.Default).ToList(); ck("default choice weakens nothing", def.Count > 5 && !def.Any(Batch.Weakens) && !def.Any(t => t.Risk != "" || !t.Recommended)); ck("security tweaks known by name", new[] { "hvci", "mitig" }.All(id => real.Where(t => t.Id == id).All(Batch.Weakens)));
+            var real = Catalog.Build(); var def = real.Where(Batch.Default).ToList(); ck("default choice weakens nothing", def.Count > 5 && !def.Any(Batch.Weakens) && !def.Any(t => t.Risk != "" || !t.Recommended)); ck("security tweaks known by name", new[] { "hvci", "mitig", "vbs" }.All(id => real.Where(t => t.Id == id).All(Batch.Weakens)));
             ck("even a recommended one is not chosen", !Batch.Default(new Tweak { Id = "x", Recommended = true, Risk = "care" }) && !Batch.Default(new Tweak { Id = "hvci", Recommended = true }) && !Batch.Default(new Tweak { Id = "mitig", Recommended = true })); ck("used features are not chosen", new[] { "xbox", "print", "toasts", "search" }.All(id => real.Any(t => t.Id == id) && !Batch.Default(new Tweak { Id = id, Recommended = true })));
-            var off = Batch.Offer(real, t => 0); ck("dangerous ones are last, with a warning", Batch.Default(off[0]) && Batch.Weakens(off.Last()) && Batch.Tag(off.Last()) == "послаблює захист"); ck("enabled and unsuitable ones are not offered", Batch.Offer(real, t => t.Id == "timer" ? 2 : t.Id == "mouse" ? -1 : 1).Count == real.Count - 2); o.AppendLine("     by default: " + string.Join(", ", def.Select(t => t.Id)));
+            var off = Batch.Offer(real, t => 0); ck("dangerous ones are last, with a warning", Batch.Default(off[0]) && Batch.Weakens(off.Last()) && Batch.Tag(off.Last()) == "послаблює захист"); ck("enabled and unsuitable ones are not offered", Batch.Offer(real, t => t.Id == "timer" ? 2 : t.Id == "mouse" ? -1 : 1).Count == real.Count - 3); o.AppendLine("     by default: " + string.Join(", ", def.Select(t => t.Id)));
 
             const string T = @"Software\SharixBatchTest"; string store = Engine.Store, key = Batch.Key; Engine.Store = @"SOFTWARE\SharixOptimization\BatchSelfTest"; Batch.Key = @"SOFTWARE\SharixOptimization\BatchSelfTest2";
             Func<string, int, Op> op = (n, v) => new Op { Hive = "HKCU", Path = T, Name = n, Kind = RegistryValueKind.DWord, Value = v, Default = 77 }; Func<string, Op[], Tweak> tw = (id, ops) => new Tweak { Id = id, Title = id, Ops = ops.ToList() }; Func<string, object> get = n => Engine.Read("HKCU", T, n);
