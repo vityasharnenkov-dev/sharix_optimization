@@ -148,6 +148,7 @@ namespace Sharix
                     right.Children.Add(Btn(d.Version == ver ? "Перевстановити" : "Встановити", d == items[0], () => InstallDriver(d.Version, file, d)));
                     var two = Two(d.Version + (d == items[0] ? ", найновіший" : ""), d.Date + ", " + d.Size.Replace("GB", "ГБ").Replace("MB", "МБ") + (d.Version == ver ? ", стоїть зараз" : "") + (have ? ", завантажено" : "")); two.Margin = new Thickness(0); list.Children.Add(Row(null, two, right));
                 }
+                Rated(list, items);
                 Cards(list);
                 if (!drvAll && items.Count > 15) { var m = Btn("Показати всі (" + items.Count + ")", false, () => { drvAll = true; fill(items); return Task.FromResult(0); }); m.Margin = new Thickness(0, 14, 0, 0); list.Children.Add(m); }
             };
