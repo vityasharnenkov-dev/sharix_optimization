@@ -47,7 +47,7 @@ namespace Sharix
         public Func<string> CustomApply;        // returns data needed for undo
         public Action<string> CustomUndo;       // null argument = no backup
         public Func<string, string, string> CustomMerge;   // adds to an older backup what it did not cover
-        public Action After;
+        public Action After, First;             // First: checks that may refuse, before anything is written
     }
 
     public static class Engine
@@ -199,6 +199,7 @@ namespace Sharix
         // note: gets the values right before this change, first the registry ones, then with the custom part
         public static void Apply(Tweak t, Action<List<Saved>> note)
         {
+            if (t.First != null) t.First();
             if (t.Title != null) Safety.Before(t.Title);
             var before = Journal.Values(t);
             var saved = Load(t.Id);
@@ -392,6 +393,7 @@ namespace Sharix
                 D("HKLM", @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", 1, null)));
             l.Add(T("hvci", test, "Вимкнути цілісність пам'яті", "Дає кілька відсотків FPS, але послаблює захист Windows. FACEIT може вимагати її увімкненою.", false, true, "care",
                 D("HKLM", @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0, null)));
+            l.Add(Vbs.Make(test));
 
             var exe = Cs2.Exe();
             if (exe != null)
@@ -453,6 +455,9 @@ namespace Sharix
             l.Add(menu);
             l.Add(T("alttab", ui, "Класичний Alt+Tab", "Компактні іконки замість великих мініатюр.", false, false, "",
                 D("HKCU", CV + "Explorer", "AltTabSettings", 1, null)));
+            l.Add(T("sticky", ui, "Без вікна залипання клавіш", "П'ять натискань Shift або довгий правий Shift більше не викидають із гри. Не вимикай, якщо користуєшся спеціальними можливостями.", false, false, "",
+                S("HKCU", @"Control Panel\Accessibility\StickyKeys", "Flags", "506", "510"), S("HKCU", @"Control Panel\Accessibility\Keyboard Response", "Flags", "122", "126"), S("HKCU", @"Control Panel\Accessibility\ToggleKeys", "Flags", "58", "62")));
+            l.Add(Windowed.Make(test));
             l.Add(T("toasts", ui, "Вимкнути сповіщення", "Нічого не вилазить поверх гри. Повідомлень із месенджерів теж не буде.", false, false, "",
                 D("HKCU", CV + "PushNotifications", "ToastEnabled", 0, 1)));
             return l;

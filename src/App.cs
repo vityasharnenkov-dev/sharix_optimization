@@ -22,7 +22,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Sharix Optimization")]
 [assembly: AssemblyProduct("Sharix Optimization")]
-[assembly: AssemblyVersion("1.11.0.0")]
+[assembly: AssemblyVersion("1.12.0.0")]
 
 namespace Sharix
 {
@@ -55,7 +55,7 @@ namespace Sharix
                     Engine.Run("shutdown.exe", "/r /t 3", false);
             };
             Action<string, string, Func<Task<UIElement>>> add = (n, icon, f) => { pages[n] = f; icons.Add(icon); };
-            add("Огляд", "\uE80F", Overview); add("Твіки", "\uE90F", Tweaks); add("Профілі", "\uE7FC", ProfilesPage); add("Ігри", "\uE768", Games); add("Драйвер", "\uE7F4", Driver); add("Живлення", "\uE945", PowerPage);
+            add("Огляд", "\uE80F", Overview); add("Твіки", "\uE90F", Tweaks); add("Профілі", "\uE7FC", ProfilesPage); add("Ігри", "\uE768", Games); add(VideoPage, "\uE790", VideoView); add(AdvicePage, "\uE82F", AdviceView); add("Драйвер", "\uE7F4", Driver); add("Живлення", "\uE945", PowerPage);
             add("Ядра", "\uE9E9", CoresPage); add("Пристрої", "\uE950", Devices); add(PeriPage, "\uE962", PeriView); add("Процеси", "\uE9F9", ProcessPage); add("Бенчмарк", "\uE9D9", BenchPage); add("Тести", "\uE916", Latency); add("Стрес-тест", "\uEC4A", StressPage); add("Мережа", "\uE774", Network); add("Автозапуск", "\uE7E8", Startup);
             add("Програми", "\uE71D", Programs); add("Очищення", "\uE74D", Clean); add("Виправлення", "\uE777", RepairPage); add("FACEIT", "\uEA18", FaceitPage); add("Диски", "\uEDA2", DisksPage); add("Стабільність", "\uE95E", Stability); add("Журнал", "\uE81C", JournalView); add("Рейтинг", "\uE734", RatingPage);
             var bar = (StackPanel)root.FindName("Nav");
@@ -108,14 +108,14 @@ namespace Sharix
             KeyDown += (a, b) => { if (b.Key == System.Windows.Input.Key.Escape && tuning) tuneStop = true; else if (b.Key == System.Windows.Input.Key.Escape && WindowStyle == WindowStyle.None) screen(false); };
             tick.Tick += (a, b) => { if (onTick != null && WindowState != WindowState.Minimized) onTick(); };
             SourceInitialized += (a, b) => { int on = 1; Native.DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref on, 4); };
-            Closing += (a, b) => { if (Installing) { b.Cancel = true; Say("Зачекай, поки закінчиться поточна дія, а потім закривай програму."); } else { ClockClosing(); CoreTest.Quit(); FastAlt.Quit(); } };
+            Closing += (a, b) => { if (Installing) { b.Cancel = true; Say("Зачекай, поки закінчиться поточна дія, а потім закривай програму."); } else { ClockClosing(); SetClosing(); CoreTest.Quit(); FastAlt.Quit(); } };
             Say("Кожна зміна зберігає старе значення, тож її можна вимкнути назад.");
         }
 
         public void Start() { tick.Start(); nav["Огляд"].IsChecked = true; Recover(); }
         async void Recover()
         {
-            try { await Task.Run(() => Journal.Read()); if (await Task.Run(() => Tune.Recover())) { NeedReboot(); Say("Минулий автопідбір ядер перервався. Початкове ядро повернуто, перезавантаж ПК."); } if (await Task.Run(() => Clock.Recover())) Say("Минуле порівняння частот перервалось. Частоту відеокарти повернуто."); }
+            try { await Task.Run(() => Journal.Read()); if (await Task.Run(() => Tune.Recover())) { NeedReboot(); Say("Минулий автопідбір ядер перервався. Початкове ядро повернуто, перезавантаж ПК."); } if (await Task.Run(() => Clock.Recover())) Say("Минуле порівняння частот перервалось. Частоту відеокарти повернуто."); int cs = await Task.Run(() => Cs2Guard.Recover()); if (cs > 0) Say(cs == 1 ? "Минулий автотест CS2 перервався. Налаштування повернуто, як були." : "Минулий автотест CS2 перервався. Закрий CS2 і відкрий «Бенчмарк», щоб повернути ліміт FPS."); }
             catch (Exception e) { Engine.Log("recover: " + e.Message); }
             try { await CoreRecover(); } catch (Exception e) { Engine.Log("core recover: " + e); }
             try { await SetupRecover(); } catch (Exception e) { Engine.Log("driver setup recover: " + e); }
@@ -333,7 +333,7 @@ namespace Sharix
                     p.Children.Add(Row(sw, Two(t.Title, t.Text), Text(tag, 13, st[t] == 1 || t.Risk == "care" ? "Warn" : "Muted")));
                 }
             }
-            return p;
+            await VbsPart(p); return p;
         }
 
         // ---------------------------------------------------------------- devices
@@ -422,14 +422,13 @@ namespace Sharix
             var t = Two(cap > 0 ? "Зараз: " + cap + " FPS" : cap == 0 ? "Зараз: без ліміту" : "Зараз: ліміт не задано",
                 "Візьми свій 1% low з бенчмарку й додай 10-20%. Середній FPS стане меншим, зате кадри йтимуть рівно. Порівняй з варіантом без ліміту.");
             t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, chips));
-            await ScalePart(p);
+            SleepRow(p, text); await ScalePart(p);
             var bad = new List<string>();
-            if (launch != null && launch.IndexOf("+exec autoexec", StringComparison.OrdinalIgnoreCase) < 0) bad.Add("Додай +exec autoexec, інакше ліміт не завантажиться.");
             if (launch != null && launch.Contains("-allow_third_party_software")) bad.Add("Прибери -allow_third_party_software: він знижує Trust Factor і не додає FPS.");
             if (bad.Count > 0)
             {
-                var w = Two("Параметри запуску CS2 у Steam", string.Join("\n", bad) + "\nПравильний рядок: -novid +exec autoexec"); w.Margin = new Thickness(0, 0, 16, 0);
-                p.Children.Add(Row(null, w, Btn("Скопіювати рядок", false, () => { Clipboard.SetText("-novid +exec autoexec"); Say("Скопійовано. Встав у Steam: CS2, Властивості, Параметри запуску."); return Task.FromResult(0); })));
+                var w = Two("Параметри запуску CS2 у Steam", string.Join("\n", bad) + "\nРядок без нього: " + (Autoexec.Trust(launch) == "" ? "порожній" : Autoexec.Trust(launch))); w.Margin = new Thickness(0, 0, 16, 0);
+                p.Children.Add(Row(null, w, Btn(Autoexec.Trust(launch) == "" ? "Як прибрати" : "Скопіювати рядок", false, () => { if (Autoexec.Trust(launch) == "") { Say("Очисти рядок у Steam: CS2, Властивості, Параметри запуску."); return Task.FromResult(0); } Clipboard.SetText(Autoexec.Trust(launch)); Say("Скопійовано. Встав у Steam: CS2, Властивості, Параметри запуску."); return Task.FromResult(0); })));
             }
         }
 
@@ -467,7 +466,7 @@ namespace Sharix
             });
             var p = Head("Ігри", "Що зробити перед грою, щоб час кадру був рівнішим.");
             await Cs2Part(p);
-            await BgPart(p);
+            await BgPart(p); await OverlayPart(p);
             p.Children.Add(H("Високий пріоритет"));
             var ht = Text("Windows запускатиме ці ігри з пріоритетом High. Допомагає, коли у фоні працює щось важке.", 14, "Muted"); ht.Margin = new Thickness(0, 0, 0, 10); p.Children.Add(ht);
             foreach (var x in list)
@@ -639,7 +638,7 @@ namespace Sharix
             bool press = name == "Тести" || name == "Мережа";
             OnlineTest.Mock mock = null; if (name == "Рейтинг") { mock = new OnlineTest.Mock { Rows = OnlineTest.Fill, Nick1 = "Player1" }; Online.Url = mock.Url; Online.Key = "test"; Online.Store = Path.Combine(Path.GetTempPath(), "sharix-shot-session.bin"); await Task.Run(() => Online.SignIn(x => OnlineTest.Browser(mock, x, "code=good-code-1"), System.Threading.CancellationToken.None)); }
             if (name == "Історія") { w.ShowBench("Історія"); name = "Бенчмарк"; } else if (name == "Бенчмарк") w.ShowBench("Тест");
-            if (name == "Стрес-тест") { CoreTest.File1 = Path.Combine(Path.GetTempPath(), "sharix-core-shot.json"); CoreTest.Save(CoreCheck.Demo()); } if (name == "Драйвер: стан") { w.SetupDemo(); name = "Драйвер"; } if (name == "Частота") { ClockTest.Fake(); name = "Драйвер"; } if (name == "Карта") { w.ShowNic(); name = "Мережа"; press = false; }
+            if (name == "Стрес-тест") { CoreTest.File1 = Path.Combine(Path.GetTempPath(), "sharix-core-shot.json"); CoreTest.Save(CoreCheck.Demo()); } if (name == "Драйвер: стан") { w.SetupDemo(); name = "Драйвер"; } if (name == "Автотест") { Cs2SetTest.Fake(); name = "Бенчмарк"; } if (name == "Графіка CS2") Cs2SetTest.FakeVideo(); if (name == "Частота") { ClockTest.Fake(); name = "Драйвер"; } if (name == "Карта") { w.ShowNic(); name = "Мережа"; press = false; }
             if (name == "Чіпсет") { w.ShowChipset(); name = "Драйвер"; await w.Go(name); await Task.Delay(9000); } else await w.Go(name); await Task.Delay(500); var pg = (ContentControl)((Grid)w.Content).FindName("Page"); var body = (StackPanel)pg.Content;
             Func<DependencyObject, Button> find = null; find = d => { if (d is Button) return (Button)d; for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) { var x = find(VisualTreeHelper.GetChild(d, i)); if (x != null) return x; } return null; };
             if (press) find(body).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); await Task.Delay(1000);
@@ -700,10 +699,11 @@ namespace Sharix
                     ck("nvidia profile restored", Nv.Snapshot() == nv0 && Nv.IsOn() == was); o.AppendLine("     nv before: " + nv0 + " / after: " + Nv.Snapshot());
                 }
                 else o.AppendLine("     nvidia profile not available");
+                RatingsTest.Run(ck, o);
                 BenchTest.Math1(ck); DialogTest.Run(ck); Cs2BenchTest.Run(ck); ck("fps cap replaced", Cs2.WithCap("a\r\nfps_max \"0\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"", 330) == "a\r\nfps_max \"330\"  // x\r\n// fps_max \"400\"\r\nfps_max_ui \"120\"");
                 ck("fps cap added", Cs2.GetCap(Cs2.WithCap("echo hi", 300)) == 300); ck("commented cap ignored", Cs2.GetCap("// fps_max \"400\"") == -1);
                 string v0 = "\"setting.defaultres\"\t\t\"1440\"\n\"setting.defaultresheight\"\t\t\"1080\"\n\"setting.fullscreen\"\t\t\"0\"\n\"setting.coop_fullscreen\"\t\t\"1\"\n\"setting.aspectratiomode\"\t\t\"1\"\n\"setting.mat_vsync\"\t\t\"0\"", v1 = Scale.WithMode(v0, 1280, 960, 240);
-                ck("cs2 mode edited, the rest kept", Scale.Value(v1, "defaultres") == "1280" && Scale.Value(v1, "defaultresheight") == "960" && Scale.Value(v1, "fullscreen") == "1" && Scale.Value(v1, "coop_fullscreen") == "0" && Scale.Value(v1, "aspectratiomode") == "0" && Scale.Value(v1, "mat_vsync") == "0" && v1.Length == v0.Length - 1); ScaleTest.Run(ck); FastAltTest.Run(ck); DrvSetupTest.Run(ck, o); ck("screen modes", Scale.MaxHz(1920, 1080) >= 60 && Scale.MaxHz(1, 1) == 0);
+                ck("cs2 mode edited, the rest kept", Scale.Value(v1, "defaultres") == "1280" && Scale.Value(v1, "defaultresheight") == "960" && Scale.Value(v1, "fullscreen") == "1" && Scale.Value(v1, "coop_fullscreen") == "0" && Scale.Value(v1, "aspectratiomode") == "0" && Scale.Value(v1, "mat_vsync") == "0" && v1.Length == v0.Length - 1); ScaleTest.Run(ck); FastAltTest.Run(ck); DrvSetupTest.Run(ck, o); Cs2SetTest.Run(ck, o); VbsTest.Run(ck, o); AdviceTest.Run(ck, o); ck("screen modes", Scale.MaxHz(1920, 1080) >= 60 && Scale.MaxHz(1, 1) == 0);
                 if (Nv.Available()) { var sc = Scale.Read(); ck("scaling read", sc.Count > 0 && sc[0].Width >= 640 && sc[0].Hz > 20); foreach (var x in sc) o.AppendLine("     screen " + x.Width + "x" + x.Height + " " + x.Hz + " Hz scaling " + x.Scaling + " " + Scale.Name(x.Scaling));}
                 var vf = Scale.VideoFile(); if (vf != null) { var vt = File.ReadAllText(vf); o.AppendLine("     cs2 mode " + Scale.Value(vt, "defaultres") + "x" + Scale.Value(vt, "defaultresheight") + " full=" + Scale.Value(vt, "fullscreen") + " aspect=" + Scale.Value(vt, "aspectratiomode")); }
                 o.AppendLine("     cs2: " + Cs2.Exe() + " | launch: " + Cs2.LaunchOptions());
@@ -711,7 +711,7 @@ namespace Sharix
                 try { TimerTask.On(); System.Threading.Thread.Sleep(1500); ck("timer task created", TimerTask.IsOn()); ck("timer process runs", Process.GetProcessesByName("SharixTimer").Length == 1); }
                 finally { TimerTask.Undo(null); TimerTask.PackTask = pack; TimerTask.OwnTask = own; }
                 System.Threading.Thread.Sleep(500); ck("timer process stopped", Process.GetProcessesByName("SharixTimer").Length == 0);
-                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Встановлення до входу", "Частота відеокарти", "Порівняння частот", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Ядра по черзі", "Точки відновлення", "Останній результат", "Звірка з грою", "Встановлення", "Помилки дисків за 14 днів", "Файлова система", "Погане місце на диску", "Диск не відповідав", "Помилка ядра процесора: що робити", "Помилка шини FCLK: що робити", "Помилка PCI Express: що робити", "Апаратна помилка: що робити", "Раптові перезавантаження: що робити", "Збій відеодрайвера: що робити", "Вильоти програм: що робити", "Як зробити однаковий тест", "Готовність ПК", "Підключено", "Який порт кращий", "Закрити перед тестом", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
+                foreach (var s2 in new Shell().PageNames.Concat(Catalog.Build().Select(x => x.Group)).Concat(new[] { "Sharix Optimization", "100%", "Переривання пристроїв", "Що встановити", "Версії", "Встановлення до входу", "Частота відеокарти", "Порівняння частот", "Налаштування графіки", "Автотест налаштувань CS2", "Результат автотесту", "Стан VBS", "Залізо на повну", "Що ще допомагає", "Популярні поради без користі", "Ядра для самої гри", "Оверлеї поверх гри", "Резерв ядер", "Тести затримки", "Видалення", "Залишки", "Вбудовані тести", "Ядра по черзі", "Точки відновлення", "Останній результат", "Звірка з грою", "Встановлення", "Помилки дисків за 14 днів", "Файлова система", "Погане місце на диску", "Диск не відповідав", "Помилка ядра процесора: що робити", "Помилка шини FCLK: що робити", "Помилка PCI Express: що робити", "Апаратна помилка: що робити", "Раптові перезавантаження: що робити", "Збій відеодрайвера: що робити", "Вильоти програм: що робити", "Як зробити однаковий тест", "Готовність ПК", "Підключено", "Який порт кращий", "Закрити перед тестом", "Оновлення", Nic.GSleep, Nic.GLag, Nic.GWifi, Nic.GCpu, Nic.GSpeed, Nic.GWake, Nic.GOther, "Налаштування Radeon", "TestMem5", "Рейтинг", "Додати свій результат", "Найкращі", "Налаштування плану", "Додати план", "Встановлені", "Не знайдено на цьому ПК", "Профілі ігор", "Додати результат бенчмарку", "Зміни", "Windows", "Відеокарта", "Служби програм", "Завдання при вході", "Підсумок", "Драйвери", "Паузи ядер", "Підбір ядер", "Результат підбору", "Якість з'єднання", "Швидкість", "Сервери CS2", "DNS", "Налаштування CS2", "Закрити перед грою", "Високий пріоритет", "Ядра процесора зараз", "Цей ПК", "Додати гру", "За 14 днів збоїв заліза немає", "За 14 днів були збої" })) ck("font covers: " + s2, Mech.Covers(s2));
                 var list = Catalog.Build(); ck("unique ids", list.Select(x => x.Id).Distinct().Count() == list.Count);
             }
             catch (Exception e) { ck("exception: " + e, false); }

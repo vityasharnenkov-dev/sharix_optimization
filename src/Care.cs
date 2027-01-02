@@ -170,7 +170,7 @@ namespace Sharix
         }
         public static void Fix(string f)
         {
-            Safety.Before("виправлення для FACEIT"); if (f == "vbs") Engine.Apply(Vbs(false)); else if (f == "hvci") Engine.Apply(Vbs(true)); else if (f == "block") Engine.Apply(Blocklist());
+            Safety.Before("виправлення для FACEIT"); if (f == "vbs" || f == "hvci") Sharix.Vbs.Release(); if (f == "vbs") Engine.Apply(Vbs(false)); else if (f == "hvci") Engine.Apply(Vbs(true)); else if (f == "block") Engine.Apply(Blocklist());
             else if (f == "sign") { Engine.Run("bcdedit.exe", "/set {current} testsigning off", true); Engine.Run("bcdedit.exe", "/set {current} nointegritychecks off", true); Engine.Log("testsigning off"); }
             else if (f == "service") foreach (var s in new[] { "FACEIT", "FACEITService" }) if (Engine.Same(Engine.Read("HKLM", Svc + s, "Start"), 4)) Engine.Run("sc.exe", "config " + s + " start= " + (s == "FACEIT" ? "system" : "demand"), true);
         }

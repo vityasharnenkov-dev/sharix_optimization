@@ -149,6 +149,7 @@ namespace Sharix
                     right.Children.Add(Btn(d.Version == ver ? "Перевстановити" : "Встановити", d == items[0], () => DriverStart(d.Version, file, d)));
                     var two = Two(d.Version + (d == items[0] ? ", найновіший" : ""), d.Date + ", " + d.Size.Replace("GB", "ГБ").Replace("MB", "МБ") + (d.Version == ver ? ", стоїть зараз" : "") + (have ? ", завантажено" : "")); two.Margin = new Thickness(0); list.Children.Add(Row(null, two, right));
                 }
+                Rated(list, items);
                 Cards(list);
                 if (!drvAll && items.Count > 15) { var m = Btn("Показати всі (" + items.Count + ")", false, () => { drvAll = true; fill(items); return Task.FromResult(0); }); m.Margin = new Thickness(0, 14, 0, 0); list.Children.Add(m); }
             };
@@ -173,7 +174,7 @@ namespace Sharix
             int now = 0; List<string> games = null;
             await Task.Run(() =>
             {
-                now = Cores.Background();
+                now = Cores.GameOnly ? 0 : Cores.Background();
                 using (var k = Registry.LocalMachine.OpenSubKey(Ifeo)) games = k.GetSubKeyNames().Where(n => Engine.Same(Engine.Read("HKLM", Ifeo + "\\" + n + @"\PerfOptions", "CpuPriorityClass"), 3)).ToList();
             });
             if (!games.Contains("cs2.exe", StringComparer.OrdinalIgnoreCase)) games.Insert(0, "cs2.exe");
@@ -194,7 +195,7 @@ namespace Sharix
             var live = Text("", 15, "Ink"); var lt = Two("Стан зараз", null); lt.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, lt, live));
             var gt = Two("Для яких ігор", string.Join(", ", now > 0 ? Cores.Games() : games) + "\nСписок береться з розділу «Ігри». Якщо зміниш його, вибери кількість ядер ще раз."); gt.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, gt, null));
             Action show = () => { ulong m = CpuSets.Reserved(); var l = Enumerable.Range(0, Hw.Cores).Where(c => (m >> (c * Hw.PerCore) & 1) != 0).ToList(); live.Text = l.Count > 0 ? "для гри тримаються ядра " + l.First() + "-" + l.Last() : now > 0 ? "чекає на гру" : "вимкнено"; };
-            show(); p.Tag = show;
+            show(); p.Tag = show; await GameCorePart(p);
             var note = Text("Допомагає, якщо під час гри працюють браузер, Discord чи запис. На чистій системі різниці може не бути, тому порівняй у бенчмарку. Якщо античит не дозволить доступ до гри, резерв просто не ввімкнеться.", 14, "Muted"); note.Margin = new Thickness(2, 14, 0, 0); note.MaxWidth = 820; note.HorizontalAlignment = HorizontalAlignment.Left; p.Children.Add(note);
             return p;
         }

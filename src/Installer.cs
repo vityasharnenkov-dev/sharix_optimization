@@ -82,6 +82,7 @@ namespace Sharix
             bool timerStays = File.Exists(Path.Combine(Dir, "SharixTimer.exe")) && Process.GetProcessesByName("SharixTimer").Length > 0;
             foreach (var d in new[] { "Drivers", "Update" }.Concat(data ? new[] { "Removed" } : new string[0])) try { var p = Path.Combine(Dir, d); if (Directory.Exists(p)) Directory.Delete(p, true); } catch (Exception e) { Engine.Log("folder " + d + ": " + e.Message); }
             foreach (var f in Directory.Exists(Dir) ? Directory.GetFiles(Dir).Where(f => Regex.IsMatch(Path.GetFileName(f), @"^(SharixCores\.exe|SharixTimer\.exe|Sharix.*\.xml|Sharix Optimization\.exe(\..*)?)$", RegexOptions.IgnoreCase)) : new string[0]) { if (timerStays && f.EndsWith("SharixTimer.exe")) continue; try { File.Delete(f); } catch (Exception) { } }           // the running file goes last, see Finish
+            if (Settings == @"SOFTWARE\SharixOptimization") try { Cs2Guard.Recover(); } catch (Exception e) { Engine.Log("cs2 settings: " + e.Message); }
             using (var r = Lm()) { r.DeleteSubKeyTree(Key, false); if (tweaks && bad.Count == 0) r.DeleteSubKeyTree(Settings, false); } if (data && Directory.Exists(Data)) try { Directory.Delete(Data, true); } catch (Exception) { } return bad;
         }
         // a running program cannot delete itself: a small command waits for it to close; the folder goes only when it is empty

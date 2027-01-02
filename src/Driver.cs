@@ -224,6 +224,15 @@ namespace Sharix
             ulong m; if (!TimerTask.Enabled(TimerTask.Xml(Task)) || !ulong.TryParse(Convert.ToString(Engine.Read("HKLM", Reg, "Background")), out m)) return 0;
             int n = 0; for (; m != 0; m >>= 1) n += (int)(m & 1); return n / Hw.PerCore;
         }
+        // the other way: the game itself gets one thread of every core except core 0, nobody else is limited
+        public static bool GamePossible { get { return Hw.Cores == 8 && Hw.PerCore == 2; } }
+        public static bool GameOnly { get { ulong m; return Background() > 0 && ulong.TryParse(Convert.ToString(Engine.Read("HKLM", Reg, "Game")), out m) && m != 0; } }
+        public static void OnGame(IEnumerable<string> games)
+        {
+            if (!GamePossible) throw new Exception("це перевірено лише на 8 ядрах із SMT"); Safety.Before("ядра для гри"); Off();
+            using (var r = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = r.CreateSubKey(Reg)) { k.SetValue("Background", CpuSets.Full.ToString()); k.SetValue("Game", CpuSets.OneEach(Hw.Cores, Hw.PerCore).ToString()); k.SetValue("Games", games.ToArray(), RegistryValueKind.MultiString); }
+            TimerTask.Install("SharixCores.exe", Task, Key, true); Engine.Log("ON   cores: game without core 0 and SMT");
+        }
         public static List<string> Games() { return ((Engine.Read("HKLM", Reg, "Games") as string[]) ?? new string[0]).ToList(); }
         public static void On(int cores, IEnumerable<string> games)
         {
@@ -231,7 +240,7 @@ namespace Sharix
             Safety.Before("резерв ядер"); Off();
             ulong mask = (1UL << (cores * Hw.PerCore)) - 1;
             using (var r = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)) using (var k = r.CreateSubKey(Reg))
-            { k.SetValue("Background", mask.ToString()); k.SetValue("Games", games.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), RegistryValueKind.MultiString); }
+            { k.DeleteValue("Game", false); k.SetValue("Background", mask.ToString()); k.SetValue("Games", games.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), RegistryValueKind.MultiString); }
             TimerTask.Install("SharixCores.exe", Task, Key, true);
             Engine.Log("ON   cores: background " + cores);
         }
