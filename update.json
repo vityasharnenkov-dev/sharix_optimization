@@ -1,8 +1,8 @@
 {
-    "version":  "1.12.0",
-    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.12.0/Sharix%20Optimization.exe",
-    "sha256":  "0A20DB4126FB310ECB2E98359C511BA64C3E50438DFBF88E4979387AC5DB9F9F",
-    "size":  1274880,
-    "notes":  "Сторінка «Графіка CS2» з трьома наборами й поверненням, автотест налаштувань CS2, сторінка «Поради», оцінки драйверів NVIDIA (Stable, Unstable або «Мало даних»), перевірка оверлеїв, гра без ядра 0 і окремий перемикач VBS. Автотест і перемикач VBS на справжньому ПК ще не пробували. Не вимикай VBS, якщо граєш на FACEIT. Оцінки драйверів підсумовують чужі відгуки, це не гарантія",
-    "signature":  "RXyQjDIgpreXayqvybbhjm062DLUQbhc4HToUKC0L44M00YXzgKaPKI70bk2WUyMw2zk91KNenLMB/amquKGvvq44AuOO/SsF3d9tqMRyYES0BrWRwWKfOnW/NmWaUOu62nonvWhuvFi7Dk+c/utozFPrXK9QKAZn128MXgCP7rwXIgq9M/+TwpKmQmihWWH0Zj5iDAyqVzMRooSN4cqK/Y7n3/R2/t9LtjjBDEaoOm7myWDN7XycEnkDbBujIWFKtm1S/wmTxfGdzxDir7WEbVM9j4CglOa6Eb6BU+A6odnisSkexeZ99iEvrjdAOhHcYbHOsg9GlaQM6jua8pJjQoggj1hVC44+TAkiGM6/xpv0q69ZVpqJH2mJLcP7tAG7q8RfoXAXY77vOL8G2NYiUv+YLS4W7jag8tumz+7DnUDTuzNcfhaZrDz/jgRjjQbEhOMBZBhCbdFM8bVclVtMjZFe8CIubqpXBxZqWKWpF3eHCiRYWywYUYWB+2DmEQ3"
+    "version":  "1.13.0",
+    "url":  "https://raw.githubusercontent.com/vityasharnenkov-dev/sharix_optimization/refs/tags/v1.13.0/Sharix%20Optimization.exe",
+    "sha256":  "CAF0F19384F3316E38E243F6985FE2EC5C1B8941251BA1E81D1105DB41B183CF",
+    "size":  1452032,
+    "notes":  "Драйвер NVIDIA тепер ставиться до входу у Windows: програма зберігає копію старого, прибирає його разом із залишками, потім ставить новий начисто. Перелік можна подивитися наперед. Скидаються налаштування панелі NVIDIA, профілі ігор і власні роздільності, NVIDIA App прибирається. Спосіб новий: на справжньому ПК пройшла лише репетиція без заміни драйвера. Збережи роботу й не вимикай ПК. Якщо новий драйвер не стане, програма спробує повернути старий",
+    "signature":  "zDD1/qTXMY3QbDH/YAI20VcplymRQSPgzSbdmeHRyqBS3syqVf/ByfO5rMbKgcHDCDQSabo9tRAKEimlX1xZ5pM5YShzsfp6S+g4IYmBe4fnbVZIj2CK9GJbtv38phmDLWWFY4OuhWU0NghfmSVICgg8kCmgyooL6EHq1C5/bjqrQzniTn5LZqZkyRZkwxMGv0TfWluidkr2pf4lgJo7tvdpVJfxwoXIr0qfOSeurXuEBkhy17srdG8KaGkSqwjmwIgflVj3m30vI5KIT1pJurwegAn3Enmqyy0hZqGNvAScCAHYZBGXh+Vt30J5e5MlIeCsLAFJOzLNlP+IB5R3Am1lwRbkFC0t5pvlvttMMFrHTWET36XCuu/j/aXZAx/eKV7uNc+mug5yGd5xKRAjyKWqc8isCzCW8luYpIKSJ73C0dHaJpBOb5EPe8Mod7hlBEo0sfdONLt34spBOR1p5rA2ZQcWoDQ2QzbD563+RcqZagvp3ycy7msVfaEPtE06"
 }
