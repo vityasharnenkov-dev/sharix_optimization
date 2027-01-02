@@ -78,7 +78,7 @@ namespace Sharix
         {
             if (Process.GetProcessesByName("cs2").Length > 0) { Say("Спершу закрий CS2."); return; }
             var list = new List<string> { "драйвер" }; if (parts.Panel) list.Add("панель керування"); if (parts.Audio) list.Add("звук через HDMI"); if (parts.PhysX) list.Add("PhysX"); if (parts.App) list.Add("NVIDIA App");
-            if (Msg.Show(this, "Встановити " + version + "?\n\nЧастини: " + string.Join(", ", list) + ".\nЦе звичайне чисте встановлення NVIDIA, воно скине налаштування панелі NVIDIA. Повне очищення залишків є лише у встановленні до входу" + (drvTweaks ? ", після нього програма ввімкне свої твіки NVIDIA" : "") + ".\nЕкран може кілька разів погаснути. Закрий ігри й збережи роботу.\n\nПродовжуючи, ти приймаєш ліцензію NVIDIA.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (Msg.Show(this, "Встановити " + version + "?\n\nЧастини: " + string.Join(", ", list) + ".\nЦе звичайне чисте встановлення NVIDIA, воно скине налаштування панелі NVIDIA" + (drvTweaks ? ", після нього програма ввімкне свої твіки NVIDIA" : "") + ". Повне очищення залишків є лише у встановленні до входу.\nЕкран може кілька разів погаснути. Закрий ігри й збережи роботу.\n\nПродовжуючи, ти приймаєш ліцензію NVIDIA.", Title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             await DriverJob("Готую…", () =>
             {
                 if (d != null && !File.Exists(file))

@@ -13,7 +13,7 @@ namespace Sharix
 {
     public partial class Shell
     {
-        bool drvOrdinary, drvFull = true; SetupState setupShot; string setupWhy;
+        bool drvOrdinary, drvFailed; SetupState setupShot; string setupWhy;
 
         // what the user reads before the restart
         public static string SetupAsk(string version, string old, string parts, bool tweaks, string point, bool errors, bool full = false, bool app = false, bool physx = true)
@@ -35,7 +35,7 @@ namespace Sharix
             string why = null; try { why = await Task.Run(() => DrvSetup.Why(io.Facts(), false)); } catch (Exception e) { why = "перевірка ПК не вдалася: " + e.Message; }
             if (why != null) { await Ordinary(why, version, file, d); return; }
 
-            SetupState s = null; string fail = null; bool errors = false, stopped = false; string point = ""; var chosen = parts; bool tw = drvTweaks, full = drvFull; List<CleanItem> gone = null;
+            SetupState s = null; string fail = null; bool errors = false, stopped = false; string point = ""; var chosen = parts; bool tw = drvTweaks, full = true; List<CleanItem> gone = null;
             await DriverJob("Готую…", () =>
             {
                 try
@@ -81,7 +81,7 @@ namespace Sharix
         {
             Engine.Log("driver setup refused: " + why);
             if (why.Contains("CS2") || why.Contains("не знайдено")) { Say("Не вийшло: " + why + "."); return; }
-            if (Msg.Show(this, "Поставити драйвер звичайним способом?\n\nДо входу у Windows зараз не можна: " + why.TrimEnd('.') + ".\n\nЗвичайний спосіб ставить драйвер просто у Windows, без перезапуску на початку. Можна також скасувати, усунути причину й спробувати знову.", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes) await InstallDriver(version, file, d);
+            if (Msg.Show(this, "Поставити драйвер звичайним способом?\n\nДо входу у Windows зараз не можна: " + why.TrimEnd('.') + ".\n\nЗвичайний спосіб ставить драйвер просто у Windows і не прибирає всіх залишків старого. Краще скасувати, усунути причину й спробувати знову.", Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes) await InstallDriver(version, file, d);
         }
         // ---- full cleanup
         public UIElement CleanBox(string text, double height)
@@ -89,7 +89,7 @@ namespace Sharix
             var t = new TextBlock { Text = text, FontSize = 13.5, Foreground = B("Ink"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(14, 10, 14, 10) };
             return new Border { Background = B("Bg2"), CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 12, 0, 0), Child = new ScrollViewer { MaxHeight = height, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = t } };
         }
-        public const string CleanSub = "Перед встановленням прибирає драйвер із усіма залишками: старі копії, служби, NVIDIA App, кеш шейдерів, записи реєстру. Скидає налаштування панелі NVIDIA, профілі ігор і власні роздільності";
+        public const string CleanSub = "Завжди, перед кожним встановленням: програма прибирає старий драйвер із залишками, потім ставить новий начисто. Зникають старі копії, служби, NVIDIA App, кеш шейдерів, записи реєстру. Скидаються налаштування панелі NVIDIA, профілі ігор і власні роздільності";
         public static string CleanText(IEnumerable<CleanItem> l) { return "Що прибере повне очищення\n\nЗараз нічого не змінено, це лише перегляд. Скинуться налаштування панелі NVIDIA, профілі ігор, власні роздільності, яскравість і насиченість кольору. Разом рядків: " + l.Count(i => i.Group != null) + ", " + Cleaner.Mb(l.Sum(i => i.Bytes)) + "."; }
         async Task CleanShow()
         {
@@ -104,10 +104,8 @@ namespace Sharix
         public static string ResultText(SetupState s) { return "Результат повного очищення\n\nПрибрано: " + s.Gone.Count + ". Лишилось: " + (s.Kept == null ? 0 : s.Kept.Count) + (s.Kept != null && s.Kept.Count > 0 ? ". Причина стоїть біля кожного рядка." : "."); }
         void OrdinaryPart(StackPanel p, Action<string, string, bool, Action<bool>> opt)
         {
-            if (!drvOrdinary)
-            {
-                var sw = new CheckBox { IsChecked = drvFull }; sw.Click += (a, b) => drvFull = sw.IsChecked == true; System.Windows.Automation.AutomationProperties.SetName(sw, "Повне очищення (як DDU)"); var t = Two("Повне очищення (як DDU)", CleanSub); t.Margin = new Thickness(t.Margin.Left, 0, 16, 0); p.Children.Add(Row(sw, t, Btn("Що буде прибрано…", false, CleanShow)));
-            }
+            if (!drvOrdinary) { var t = Two("Повне очищення (як DDU)", CleanSub); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, Btn("Що буде прибрано…", false, CleanShow))); }
+            if (!drvOrdinary && !drvFailed) return;                                  // the way out is shown only after the standard way has failed
             opt("Звичайне встановлення, без перезапуску на початку", "Запасний спосіб: звичайне чисте встановлення самої NVIDIA просто у Windows. Повного очищення в ньому немає, воно працює лише до входу", drvOrdinary, async v => { drvOrdinary = v; if (!v) drvWindow = false; await Go("Драйвер"); });
             if (drvOrdinary) opt("Показати вікно інсталятора NVIDIA", "Якщо тихе встановлення не спрацювало", drvWindow, v => drvWindow = v);
         }
@@ -118,6 +116,7 @@ namespace Sharix
         {
             var io = new SetupPc(); SetupState s = setupShot; string now = null, why = setupWhy; bool runs = false, copy = setupShot != null;
             if (setupShot == null) await Task.Run(() => { runs = SetupPc.ServiceRuns(); s = DrvSetup.Load(io); now = io.Card(); copy = io.HasOld; try { why = DrvSetup.Why(io.Facts(), false); } catch (Exception e) { why = "перевірка ПК не вдалася: " + e.Message; } }); else now = setupShot.Old;
+            drvFailed = DrvSetup.Bad(s) && !s.Rehearsal;
             if (s != null)
             {
                 p.Children.Add(H("Встановлення до входу")); bool wait = s.Phase == "armed", live = runs || s.Phase == "running"; var b = new WrapPanel(); if (setupShot == null && why == null && !wait && !live) { var again = Btn("Репетиція…", false, Rehearse); again.Margin = new Thickness(0, 0, 10, 0); b.Children.Add(again); }
@@ -131,7 +130,7 @@ namespace Sharix
                 var t = Two(live ? "Встановлення ще триває. Не вимикай ПК." : wait ? (s.Rehearsal ? "Репетиція почнеться під час наступного перезапуску" : "Драйвер " + s.Version + " стане під час наступного перезапуску") : DrvSetup.Report(s, now), live ? null : wait ? "Якщо перезапуск не почався, перезапусти ПК сам протягом години або скасуй" : "Журнал: Drivers\\setup\\log.txt у папці програми"); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, b));
             }
             else if (why == null) { p.Children.Add(H("Встановлення до входу")); var t = Two("Репетиція без драйвера", "Два перезапуски й екран до входу, як під час справжнього встановлення. Драйвер лишається як є"); t.Margin = new Thickness(0, 0, 16, 0); p.Children.Add(Row(null, t, Btn("Репетиція…", false, Rehearse))); }
-            if (why != null) { var t = Two("Встановлення до входу зараз недоступне", char.ToUpper(why[0]) + why.Substring(1).TrimEnd('.') + ". Програма запропонує звичайне встановлення."); t.Margin = new Thickness(0); ((TextBlock)t.Children[0]).Foreground = B("Warn"); p.Children.Add(Row(null, t, null)); }
+            if (why != null) { var t = Two("Встановлення до входу зараз недоступне", char.ToUpper(why[0]) + why.Substring(1).TrimEnd('.') + ". Усунь причину: без цього способу повного очищення не буде."); t.Margin = new Thickness(0); ((TextBlock)t.Children[0]).Foreground = B("Warn"); p.Children.Add(Row(null, t, null)); }
         }
         async Task SetupBack(SetupState s)
         {
@@ -161,8 +160,8 @@ namespace Sharix
                 s.Reported = true; DrvSetup.Save(io, s);
             });
             await Go("Драйвер"); Say(text); if (s.Rehearsal) { Msg.Show(this, text + "\n\nЧи був до входу екран із кроками, знаєш лише ти. Якщо його не було, напиши про це.", Title, MessageBoxButton.OK, s.Phase == "rehearsed" ? MessageBoxImage.Information : MessageBoxImage.Warning); return; }
-            Msg.Show(this, text + (ok ? "\n\nКопія попереднього драйвера збережена. Якщо щось не так, натисни «Повернути попередній» у розділі «Драйвер»." : "\n\nУ розділі «Драйвер» можна " + (io.HasOld && s.Old != null && now != s.Old ? "повернути попередній драйвер або " : "") + "поставити драйвер звичайним способом."), Title, MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning, MessageBoxResult.OK, s.Gone == null ? null : CleanBox(Result(s), 220));
-            if (!ok) { drvOrdinary = true; await Go("Драйвер"); }
+            Msg.Show(this, text + (ok ? "\n\nКопія попереднього драйвера збережена. Якщо щось не так, натисни «Повернути попередній» у розділі «Драйвер»." : "\n\nУ розділі «Драйвер» можна " + (io.HasOld && s.Old != null && now != s.Old ? "повернути попередній драйвер або " : "") + "спробувати ще раз. Там з'явився і запасний звичайний спосіб, без повного очищення."), Title, MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning, MessageBoxResult.OK, s.Gone == null ? null : CleanBox(Result(s), 220));
+            if (!ok) await Go("Драйвер");
         }
     }
 }
