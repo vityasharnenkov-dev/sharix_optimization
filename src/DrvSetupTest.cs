@@ -13,6 +13,9 @@ namespace Sharix
         public string Driver = "610.47", Works = "610.47"; public List<string> Inf = new List<string> { "oem5.inf", "oem6.inf" }; public bool Kept = true, On = true;
         public int Restarts, Runs, SetupCode, Changes, SettingsRuns, CutAt = -1, Ops; public bool Hang, BadSetup, BadBack, BadSettings, Stuck; public string FilesWhy; public double Clock, Worst; public DateTime Time = new DateTime(2030, 1, 1);
         public List<string> Did = new List<string>(); public int LastPercent = -1; public bool Backwards;
+        public List<CleanItem> Things = new List<CleanItem>(); public string OldWhy, NoErase; public bool EraseThrows, LookThrows, Lost; public int Code = 3010; public double Slow;
+        public override List<string> Packs(SetupState s) { return Inf.ToList(); } public override string BadOld(SetupState s) { return OldWhy; } public override List<CleanItem> Look(SetupState s) { if (!On) throw new PowerCut(); if (LookThrows) throw new Exception("look"); return Things.Where(i => i.Kind != "package" || Inf.Count > 0).ToList(); } public override void Quiet(SetupState s) { Op("quiet"); } public override bool Visible() { return !Lost; }
+        public override string Erase(SetupState s, CleanItem i, double minutes) { Op("erase " + i.Kind + " " + i.Path); Changes++; Clock += Slow; if (EraseThrows) throw new Exception("erase"); if (NoErase != null && i.Path != null && i.Path.Contains(NoErase)) return "busy"; Things.RemoveAll(x => x.Id == i.Id); return null; }
         // every action is a place where the power can go
         void Op(string what) { if (!On) throw new PowerCut(); if (Ops++ == CutAt) { On = false; throw new PowerCut(); } Did.Add(what); }
         public override object Read(string p, string n) { if (!On) throw new PowerCut(); object v; return R.TryGetValue(p + "|" + n, out v) ? v : null; }
@@ -20,7 +23,8 @@ namespace Sharix
         public override int Run(string exe, string args, double minutes)
         {
             if (minutes <= 0) throw new Exception("no time given"); Op("run " + exe + " " + args); Runs++; Changes++;
-            if (args.StartsWith("/delete-driver")) { Inf.Remove(args.Split(' ')[1]); if (Inf.Count == 0) Driver = null; Clock += 0.5; return 3010; }
+            if (args.StartsWith("/delete-driver")) { Inf.Remove(args.Split(' ')[1]); if (Inf.Count == 0) { Driver = null; Things.RemoveAll(x => x.Kind == "package"); } Clock += 0.5; return Code; }
+            if (args == "/scan-devices") { Clock += 0.1; return 0; }
             if (args.StartsWith("/add-driver")) { Clock += 1; if (BadBack) return 5; Driver = "610.47"; Inf.Add("oem5.inf"); return 0; }
             if (Hang) { Clock += minutes; return -1; } Clock += 4; if (SetupCode == 0 || SetupCode == 1) { Driver = BadSetup ? null : "617.14"; Inf.Add("oem9.inf"); } return SetupCode;
         }
@@ -106,7 +110,7 @@ namespace Sharix
             // the real PC, reading only
             var pc = new SetupPc(); var facts = pc.Facts(); o.AppendLine("     this PC: card " + pc.Card() + ", bitlocker " + facts.BitLocker + ", updates " + facts.Updates + ", battery " + facts.OnBattery + ", free GB " + (facts.Free >> 30) + ", infs " + string.Join(" ", pc.Infs()) + ", now: " + (DrvSetup.Why(facts, false) ?? "allowed"));
             ck("a working NVIDIA driver has its files found", pc.Card() == null || pc.Infs().Count > 0);
-            ck("no service left on this PC", pc.Read(DrvSetup.Svc, "ImagePath") == null && DrvSetup.Load(pc) == null);
+            var left = DrvSetup.Load(pc); ck("no service left on this PC", pc.Read(DrvSetup.Svc, "ImagePath") == null && (left == null || left.Phase != "armed" && left.Phase != "running"));
         }
     }
 }

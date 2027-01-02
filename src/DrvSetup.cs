@@ -33,6 +33,8 @@ namespace Sharix
         public DateTime Armed { get; set; } public int Files { get; set; } public long Bytes { get; set; }
         public bool Tweaks { get; set; } public bool HadP0 { get; set; } public List<SetupPin> Pins { get; set; }
         public bool SearchSaved { get; set; } public int Search { get; set; }      // SearchOrderConfig before the start, -1 = there was no value
+        public bool Full { get; set; } public bool KeepPhysX { get; set; } public List<string> Skip { get; set; } public int OldFiles { get; set; } public long OldBytes { get; set; }      // full cleanup of the old driver, the size of its saved copy
+        public List<string> Gone { get; set; } public List<string> Kept { get; set; }      // what the cleanup removed and what it could not
         public bool Reported { get; set; } public bool Rehearsal { get; set; }     // the driver is never touched and there is no package on the disk
     }
     // what decides whether the special way is allowed now
@@ -48,6 +50,12 @@ namespace Sharix
         public abstract string BadFiles(SetupState s);                               // null = the unpacked package is complete and signed
         public abstract string Card();                                               // version of the NVIDIA driver that really runs the card, null = none
         public abstract List<string> Infs();                                         // oemNN.inf of NVIDIA display and HDMI sound drivers
+        public abstract List<string> Packs(SetupState s);                            // the same and everything else the full cleanup removes from the driver store
+        public abstract string BadOld(SetupState s);                                 // null = the saved copy of the old driver is complete, or there was no old driver
+        public abstract List<CleanItem> Look(SetupState s);                          // what the full cleanup would remove; reads only
+        public abstract void Quiet(SetupState s);                                    // stop NVIDIA's services until the next start
+        public abstract string Erase(SetupState s, CleanItem i, double minutes);     // null = gone, otherwise why not
+        public abstract bool Visible();                                              // Windows sees the card, with any driver
         public abstract void Settings(SetupState s);
         public abstract void CreateService(); public abstract void RemoveService();
         public abstract void Settle();                                               // wait until Windows has finished starting devices
@@ -63,7 +71,7 @@ namespace Sharix
     public static class DrvSetup
     {
         public const string Service = "SharixDriver", Svc = @"SYSTEM\CurrentControlSet\Services\" + Service, Reg = @"SOFTWARE\SharixOptimization\DriverSetup", Search = @"SOFTWARE\Microsoft\Windows\CurrentVersion\DriverSearching";
-        public const double Fresh = 60, InstallLimit = 20, WorkLimit = 30, Limit = 45;    // minutes
+        public const double Fresh = 60, InstallLimit = 20, WorkLimit = 30, Limit = 45, CleanLimit = 5, CleanUntil = 15;    // minutes
         public const long Need = 10L << 30, NeedBoot = 4L << 30;
         static readonly JavaScriptSerializer Js = new JavaScriptSerializer();
 
@@ -90,7 +98,7 @@ namespace Sharix
         public static void Arm(SetupIo io, SetupState s)
         {
             var why = Why(io.Facts(), false); if (why != null) throw new Exception(why);
-            why = s.Rehearsal ? null : io.BadFiles(s); if (why != null) throw new Exception(why);
+            why = s.Rehearsal ? null : io.BadFiles(s) ?? (s.Full ? io.BadOld(s) : null); if (why != null) throw new Exception(why);
             if (!s.Rehearsal) { var o = io.Read(Search, "SearchOrderConfig"); s.SearchSaved = true; s.Search = o == null ? -1 : Convert.ToInt32(o); }
             s.Phase = "armed"; s.Armed = io.Now; s.Reported = false; s.Message = s.Step = null;
             io.Write(Reg, "Attempts", 0); Save(io, s);
@@ -116,7 +124,7 @@ namespace Sharix
             var s = Load(io); io.Log("start, attempt " + n + ", phase " + (s == null ? "none" : s.Phase)); io.RemoveService();
             if (s == null || s.Phase != "armed") return false;                       // "running" stays: the program reports an interrupted attempt
             string no = n > 1 ? "це вже друга спроба, а дозволена одна" : Math.Abs((io.Now - s.Armed).TotalMinutes) > Fresh ? "від підготовки до перезапуску минуло забагато часу" : null;
-            if (no == null) { io.Tell(1, 0, 8, 1, "Перевіряю файли"); io.Settle(); no = Why(io.Facts(), true) ?? (s.Rehearsal ? null : io.BadFiles(s)); }
+            if (no == null) { io.Tell(1, 0, 8, 1, "Перевіряю файли"); io.Settle(); no = Why(io.Facts(), true) ?? (s.Rehearsal ? null : io.BadFiles(s) ?? (s.Full ? io.BadOld(s) : null)); }
             if (no != null) { s.Phase = "refused"; s.Message = no; Save(io, s); io.Log("refused: " + no); return false; }
 
             if (s.Rehearsal) { Rehearse(io, s); return true; }
@@ -124,7 +132,8 @@ namespace Sharix
             try
             {
                 Step(io, s, "прибирання старого драйвера"); io.Write(Search, "SearchOrderConfig", 0);     // Windows must not fetch its own driver in between
-                io.Tell(2, 8, 25, 1.5, "Прибираю старий драйвер"); Remove(io, WorkLimit);
+                io.Tell(2, 8, s.Full ? 18 : 25, 1.5, "Прибираю старий драйвер");
+                if (s.Full) Full(io, s); else Remove(io, io.Infs(), WorkLimit);
                 Step(io, s, "встановлення нового драйвера"); io.Tell(3, 25, 88, 5, "Встановлюю драйвер " + s.Version);
                 int code = io.Run(Path.Combine(io.New, "setup.exe"), "-s -clean -noreboot", Left(io, InstallLimit, WorkLimit));
                 if (code == -1) throw new System.TimeoutException("інсталятор NVIDIA не закінчив вчасно");
@@ -136,7 +145,7 @@ namespace Sharix
             catch (Exception e)
             {
                 io.Log("ERROR " + e); s.Message = e.Message; bool late = e is System.TimeoutException;
-                try { if (s.Old != null && io.HasOld) { io.Tell(4, 88, 97, 2, "Повертаю попередній драйвер " + s.Old); Back(io, s, Limit - 3); end = "restored"; } } catch (Exception x) { io.Log("ERROR going back: " + x); }
+                try { if (s.Old != null && io.HasOld) { io.Tell(4, 88, 97, 2, "Повертаю попередній драйвер " + s.Old); Back(io, s, Limit - 3); end = "restored"; if (s.Full && s.Tweaks) try { io.Settings(s); } catch (Exception x) { io.Log("ERROR settings: " + x); } } } catch (Exception x) { io.Log("ERROR going back: " + x); }
                 if (end == "failed" && late) end = "limit";
             }
             Finish(io, s, end); io.Tell(4, 100, 100, 0, "Перезапускаю Windows"); return true;
@@ -147,7 +156,7 @@ namespace Sharix
             s.Phase = "running"; Save(io, s); Step(io, s, "репетиція"); string end = "failed";
             try
             {
-                io.Log("rehearsal: driver " + (io.Card() ?? "none") + ", files " + string.Join(" ", io.Infs()));
+                io.Log("rehearsal: driver " + (io.Card() ?? "none") + ", files " + string.Join(" ", io.Infs())); try { io.Log("full cleanup would remove:" + Environment.NewLine + Cleaner.List(io.Look(s), null)); } catch (Exception e) { io.Log("list: " + e.Message); }
                 io.Tell(2, 8, 25, 0.3, "Репетиція: старий драйвер не чіпаю"); io.Wait(20); io.Tell(3, 25, 88, 0.6, "Репетиція: новий драйвер не ставлю"); io.Wait(40); io.Tell(4, 88, 97, 0.2, "Репетиція: налаштування не міняю"); io.Wait(10);
                 var now = io.Card(); if (now != s.Old) throw new Exception("версія драйвера стала " + (now ?? "невідома")); end = "rehearsed"; s.Message = null;
             }
@@ -161,15 +170,44 @@ namespace Sharix
         static void Step(SetupIo io, SetupState s, string what) { s.Step = what; Save(io, s); io.Log(what); }
         static void Unsearch(SetupIo io, SetupState s) { if (!s.SearchSaved) return; io.Write(Search, "SearchOrderConfig", s.Search < 0 ? null : (object)s.Search); s.SearchSaved = false; }
         static double Left(SetupIo io, double most, double until) { var m = Math.Min(most, until - io.Minutes); if (m <= 0) throw new System.TimeoutException("вийшов час"); return m; }
-        static void Remove(SetupIo io, double until)
+        // everything of the old driver. The packages are the essential part; one leftover that stays is only written down
+        static void Full(SetupIo io, SetupState s)
         {
-            foreach (var i in io.Infs()) { int c = io.Run("pnputil.exe", "/delete-driver " + i + " /uninstall /force", Left(io, 4, until)); io.Log("remove " + i + ": " + c); if (c == -1) throw new System.TimeoutException("Windows не прибрала старий драйвер вчасно"); }
+            s.Gone = new List<string>(); s.Kept = new List<string>(); List<CleanItem> was = null, now = null; double until = Math.Min(io.Minutes + CleanLimit + 4, CleanUntil);
+            try { was = io.Look(s); } catch (Exception e) { io.Log("ERROR list: " + e); s.Kept.Add("Перелік залишків не склався: " + e.Message); }
+            try { io.Quiet(s); } catch (Exception e) { io.Log("ERROR services: " + e.Message); }
+            bool later = Remove(io, io.Packs(s), WorkLimit); Step(io, s, "повне очищення"); io.Tell(2, 18, 25, 2, "Прибираю залишки старого драйвера"); if (was == null) return;
+            // what belonged to the removed packages is known only from before; what is still there, only from now
+            try { now = io.Look(s); } catch (Exception e) { io.Log("ERROR list: " + e); now = was.Where(i => i.Kind != "package").ToList(); }
+            var ids = new HashSet<string>(now.Select(i => i.Id)); var todo = was.Where(i => i.Kind == "device" && !ids.Contains(i.Id)).Concat(now).ToList(); ids.UnionWith(todo.Select(i => i.Id)); bool moved = false;
+            foreach (var i in was.Where(i => i.Group != null && !ids.Contains(i.Id))) Note(io, s.Gone, i, null);
+            foreach (var i in todo.OrderBy(i => Array.IndexOf(Order, i.Kind)))
+            {
+                string why; if (i.Kind == "package") why = "Windows лишила пакет";
+                else if (i.Kind == "device" && later) why = "Windows спершу просить перезапуск";          // a half-removed card could not be found by the installer
+                else if (io.Minutes >= until) why = "не вистачило часу";
+                else try { why = io.Erase(s, i, until - io.Minutes); } catch (Exception e) { io.Log("ERROR " + i.Id + ": " + e); why = e.Message; }
+                if (i.Kind == "device" && !(later || why == "не вистачило часу")) moved = true; if (i.Group != null) Note(io, why == null ? s.Gone : s.Kept, i, why);
+            }
+            Save(io, s); if (moved) Find(io, WorkLimit); io.Log("full cleanup: removed " + s.Gone.Count + ", left " + s.Kept.Count);
+        }
+        static readonly string[] Order = { "package", "service", "task", "device", "kernel", "store", "folder", "file", "value", "key", "userkey", "empty" };
+        static void Note(SetupIo io, List<string> to, CleanItem i, string why) { to.Add(i.Group + ": " + i.Shown + (why == null ? "" : " (" + why + ")")); io.Log((why == null ? "gone " : "LEFT ") + i.Kind + " " + i.Shown + (why == null ? "" : ": " + why)); }
+        // the card was taken out of the list of devices: Windows has to find it again before anything is installed on it
+        static void Find(SetupIo io, double until)
+        {
+            io.Run("pnputil.exe", "/scan-devices", Left(io, 2, until)); for (int i = 0; i < 12 && !io.Visible(); i++) io.Wait(5); if (!io.Visible()) throw new Exception("після очищення Windows не знайшла відеокарту");
+        }
+        // true = Windows wants a restart to finish
+        static bool Remove(SetupIo io, List<string> infs, double until)
+        {
+            bool later = false; foreach (var i in infs) { int c = io.Run("pnputil.exe", "/delete-driver " + i + " /uninstall /force", Left(io, 4, until)); io.Log("remove " + i + ": " + c); if (c == -1) throw new System.TimeoutException("Windows не прибрала старий драйвер вчасно"); if (c == 3010 || c == 1641) later = true; } return later;
         }
         // the saved package of the previous driver. Windows prefers a newer driver, so the new one has to go first
         public static void Back(SetupIo io, SetupState s, double until)
         {
             if (!io.HasOld) throw new Exception("копії попереднього драйвера немає");
-            Remove(io, until); int c = io.Run("pnputil.exe", "/add-driver \"" + Path.Combine(io.OldDir, "*.inf") + "\" /subdirs /install", Left(io, 8, until)); io.Log("put back: " + c);
+            Remove(io, io.Infs(), until); if (s.Full) io.Run("pnputil.exe", "/scan-devices", Left(io, 2, until)); int c = io.Run("pnputil.exe", "/add-driver \"" + Path.Combine(io.OldDir, "*.inf") + "\" /subdirs /install", Left(io, 8, until)); io.Log("put back: " + c);
             if (c != 0 && c != 259 && c != 3010 && c != 1641) throw new Exception("Windows повернула код " + c);
             var now = io.Card(); if (now != s.Old) throw new Exception("зараз стоїть " + (now ?? "базовий драйвер Windows") + ", а не " + s.Old);
         }
@@ -185,6 +223,10 @@ namespace Sharix
         }
         public static bool Bad(SetupState s) { return s != null && (s.Phase == "failed" || s.Phase == "limit" || s.Phase == "restored" || s.Phase == "interrupted" || s.Phase == "refused"); }
         public static string Report(SetupState s, string now)
+        {
+            return Report1(s, now) + (!s.Full || s.Rehearsal || s.Gone == null || s.Phase == "refused" ? "" : " Повне очищення: прибрано " + s.Gone.Count + ", лишилось " + (s.Kept == null ? 0 : s.Kept.Count) + ".");
+        }
+        static string Report1(SetupState s, string now)
         {
             string card = "Зараз стоїть: " + (now ?? "базовий драйвер Windows") + "."; string m = (s.Message ?? "").TrimEnd('.');
             if (s.Rehearsal) return s.Phase == "rehearsed" ? "Репетиція пройшла, драйвер не чіпали. " + card : "Репетиція не вдалася: " + (m == "" ? "причина невідома" : m) + ". Драйвер не чіпали. " + card;
@@ -274,17 +316,40 @@ namespace Sharix
             return null;
         }
         // read from the .inf files: the output of pnputil is translated
+        public static bool FromNvidia(string text)
+        {
+            var p = Regex.Match(text, @"^\s*Provider\s*=\s*(%?)([^%\r\n;]+)", RegexOptions.Multiline | RegexOptions.IgnoreCase); if (!p.Success) return false;
+            var who = p.Groups[2].Value.Trim(); if (p.Groups[1].Value == "%") { var m = Regex.Match(text, @"^\s*" + Regex.Escape(who) + @"\s*=\s*""?([^""\r\n]*)", RegexOptions.Multiline | RegexOptions.IgnoreCase); who = m.Groups[1].Value; }
+            return who.Trim(' ', '"').StartsWith("NVIDIA", StringComparison.OrdinalIgnoreCase);
+        }
         public static bool OurInf(string text)
         {
-            var c = Regex.Match(text, @"^\s*ClassGuid\s*=\s*""?(\{[0-9a-fA-F-]+\})", RegexOptions.Multiline | RegexOptions.IgnoreCase); var p = Regex.Match(text, @"^\s*Provider\s*=\s*(%?)([^%\r\n;]+)", RegexOptions.Multiline | RegexOptions.IgnoreCase); if (!c.Success || !p.Success) return false;
-            var who = p.Groups[2].Value.Trim(); if (p.Groups[1].Value == "%") { var m = Regex.Match(text, @"^\s*" + Regex.Escape(who) + @"\s*=\s*""?([^""\r\n]*)", RegexOptions.Multiline | RegexOptions.IgnoreCase); who = m.Groups[1].Value; }
-            if (who.Trim(' ', '"').IndexOf("NVIDIA", StringComparison.OrdinalIgnoreCase) != 0) return false; var g = c.Groups[1].Value.ToLowerInvariant();
+            var c = Regex.Match(text, @"^\s*ClassGuid\s*=\s*""?(\{[0-9a-fA-F-]+\})", RegexOptions.Multiline | RegexOptions.IgnoreCase); if (!c.Success || !FromNvidia(text)) return false; var g = c.Groups[1].Value.ToLowerInvariant();
             return g == "{4d36e968-e325-11ce-bfc1-08002be10318}" || g == "{4d36e96c-e325-11ce-bfc1-08002be10318}" && text.IndexOf(@"HDAUDIO\", StringComparison.OrdinalIgnoreCase) >= 0;
         }
         public override List<string> Infs()
         {
             var l = new List<string>(); foreach (var f in Directory.GetFiles(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF"), "oem*.inf")) try { if (OurInf(File.ReadAllText(f))) l.Add(Path.GetFileName(f)); } catch (IOException e) { Log(Path.GetFileName(f) + ": " + e.Message); }
             return l;
+        }
+        // ---- full cleanup
+        Cleaner cleaner; Cleaner Clean1 { get { return cleaner ?? (cleaner = new Cleaner { Log = Log, Exec = Run }); } }
+        static CleanOptions Opt(SetupState s) { return new CleanOptions { KeepPhysX = s.KeepPhysX, Skip = s.Skip ?? new List<string>() }; }
+        public override List<string> Packs(SetupState s) { return Clean1.Packs(Opt(s)); }
+        public override List<CleanItem> Look(SetupState s) { return Clean1.Look(Opt(s)); }
+        public override void Quiet(SetupState s) { Clean1.Quiet(); }
+        public override string Erase(SetupState s, CleanItem i, double minutes) { return Clean1.Erase(i, Opt(s), minutes); }
+        public override bool Visible() { return Facts().Card; }
+        public override string BadOld(SetupState s)
+        {
+            if (s.Old == null) return null; if (!HasOld) return "збереженої копії старого драйвера немає"; var t = new SetupState(); Count(OldDir, t);
+            return t.Files != s.OldFiles || t.Bytes != s.OldBytes ? "збережена копія старого драйвера неповна" : !OldHas(s.Old) ? "у збереженій копії немає драйвера " + s.Old : null;
+        }
+        // the display driver of that version with its signed catalogue
+        bool OldHas(string version)
+        {
+            foreach (var f in Directory.GetFiles(OldDir, "*.inf", SearchOption.AllDirectories)) { var t = File.ReadAllText(f); if (!OurInf(t) || t.IndexOf("{4D36E968-", StringComparison.OrdinalIgnoreCase) < 0) continue; var m = Regex.Match(t, @"^\s*DriverVer\s*=\s*[\d/]+\s*,\s*([\d.]+)", RegexOptions.Multiline | RegexOptions.IgnoreCase); if (m.Success && Drv.Short(m.Groups[1].Value) == version && Directory.GetFiles(Path.GetDirectoryName(f), "*.cat").Length > 0) return true; }
+            return false;
         }
         static void Count(string dir, SetupState s) { var f = new DirectoryInfo(dir).GetFiles("*", SearchOption.AllDirectories); s.Files = f.Length; s.Bytes = f.Sum(x => x.Length); }
         public override string BadFiles(SetupState s)
@@ -300,7 +365,7 @@ namespace Sharix
         }
 
         // ---- before the restart, called after the download. Nothing starts by itself after this: see Arm
-        public SetupState Prepare(string package, Drv.Parts parts, bool tweaks, Action<string> say)
+        public SetupState Prepare(string package, Drv.Parts parts, bool tweaks, bool full, Action<string> say)
         {
             var why = DrvSetup.Why(Facts(), false); if (why != null) throw new Exception(why);
             say("Перевіряю підпис NVIDIA…"); if (!Drv.Signed(package)) throw new Exception("файл не має дійсного підпису NVIDIA, встановлення скасовано");
@@ -308,11 +373,12 @@ namespace Sharix
             if (!Safety.Lister().Any(p => p.Name.StartsWith(Safety.Prefix) && p.At > DateTime.Now.AddMinutes(-45))) throw new Exception("для цього способу потрібна точка відновлення Windows, а створити її не вдалося");
             try
             {
-                Clean(); Directory.CreateDirectory(Root); say("Розпаковую потрібні частини…"); Drv.Unpack(package, New, parts);
-                var s = new SetupState { Version = VersionOf(New), Old = Card(), Tweaks = tweaks }; Count(New, s); if (s.Version == null) throw new Exception("не вдалося прочитати версію драйвера в пакеті");
+                Clean(); Directory.CreateDirectory(Root); say("Розпаковую потрібні частини…"); bool usb = full && Clean1.HasUsbC(); bool brings = Drv.Unpack(package, New, parts, usb ? Cleaner.UsbC : null);
+                var s = new SetupState { Version = VersionOf(New), Old = Card(), Tweaks = tweaks, Full = full, KeepPhysX = full && !parts.PhysX, Skip = usb && !brings ? new List<string> { Cleaner.UsbC } : new List<string>() }; Count(New, s); if (s.Version == null) throw new Exception("не вдалося прочитати версію драйвера в пакеті");
                 say("Зберігаю копію драйвера, який стоїть зараз…"); int n = 0;
-                if (s.Old != null) foreach (var i in Infs()) { var to = Path.Combine(OldDir, (++n).ToString()); Directory.CreateDirectory(to); Engine.Run("pnputil.exe", "/export-driver " + i + " \"" + to + "\"", true); }
+                if (s.Old != null) foreach (var i in full ? Packs(s) : Infs()) { var to = Path.Combine(OldDir, (++n).ToString()); Directory.CreateDirectory(to); Engine.Run("pnputil.exe", "/export-driver " + i + " \"" + to + "\"", true); }
                 if (s.Old != null && !HasOld) throw new Exception("не вдалося зберегти копію драйвера, який стоїть зараз");
+                if (full && s.Old != null) { var t = new SetupState(); Count(OldDir, t); s.OldFiles = t.Files; s.OldBytes = t.Bytes; why = BadOld(s); if (why != null) throw new Exception(why); }
                 s.Pins = Dev.Scan().Where(d => d.Kind == "Відеокарта" || d.Kind == "Звук").Select(d => new SetupPin { Id = d.Id, Core = d.Core, High = d.High }).ToList();
                 var p0 = Catalog.Build().FirstOrDefault(t => t.Id == "p0"); s.HadP0 = p0 != null && Engine.State(p0) == 2;
                 Helpers(); return s;

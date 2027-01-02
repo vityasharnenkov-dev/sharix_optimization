@@ -156,15 +156,18 @@ namespace Sharix
             if (!c.App) { k.Add("NvApp/Unified_EULA"); k.Add("NvApp/PrivacyPolicy"); k.Add("NvApp/FunctionalConsent_*"); }
             return k;
         }
-        public static void Unpack(string package, string to, Parts c)
+        public static void Unpack(string package, string to, Parts c) { Unpack(package, to, c, null); }
+        // also = an .inf whose folder is needed too; returns whether the package has it
+        public static string FolderOf(IEnumerable<string> names, string inf) { return inf == null ? null : names.Where(n => n.Split('/').Length == 2 && n.EndsWith("/" + inf, StringComparison.OrdinalIgnoreCase)).Select(n => n.Split('/')[0]).FirstOrDefault(); }
+        public static bool Unpack(string package, string to, Parts c, string also)
         {
             var names = Engine.Run("tar.exe", "-tf \"" + package + "\"", true).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             var top = names.Select(n => n.Split('/')[0]).Distinct().ToList();
             if (!top.Contains("Display.Driver") || !top.Contains("setup.exe")) throw new Exception("це не пакет драйвера NVIDIA");
-            var keep = Keep(top, c).Where(k => names.Any(n => n.StartsWith(k.TrimEnd('*'), StringComparison.OrdinalIgnoreCase)));
+            var more = FolderOf(names, also); var keep = Keep(top, c).Concat(more == null ? new string[0] : new[] { more }).Distinct().Where(k => names.Any(n => n.StartsWith(k.TrimEnd('*'), StringComparison.OrdinalIgnoreCase)));
             Directory.CreateDirectory(to);
             Engine.Run("tar.exe", "-xf \"" + package + "\" -C \"" + to + "\" " + string.Join(" ", keep.Select(k => "\"" + k + "\"")), true);
-            if (!Signed(Path.Combine(to, "setup.exe"))) throw new Exception("підпис інсталятора не від NVIDIA");
+            if (!Signed(Path.Combine(to, "setup.exe"))) throw new Exception("підпис інсталятора не від NVIDIA"); return more != null;
         }
 
         // ---- install
